@@ -1,0 +1,33 @@
+services:
+  deos:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: deos_autonomy
+    image: deos:latest
+    environment:
+      - ROS_DOMAIN_ID=0
+      - ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - CYCLONEDDS_URI=file:///ros2_ws/config/dds/cyclonedds.xml
+      - DEOS_DDS_SHM=0
+    volumes:
+      - ./src:/ros2_ws/src
+      - ./bags:/ros2_ws/bags
+      - ./models:/ros2_ws/models                    # HEF models (detection.hef, lane_seg.hef, classes.txt)
+      - ./missions:/ros2_ws/missions                # GeoJSON mission & centerline files
+      - ./logs:/ros2_ws/logs                        # Node logs watched by web_log_viewer.py
+      - ./ops/scripts:/ros2_ws/ops/scripts          # Operational & diagnostic scripts
+      - ./config:/ros2_ws/config                    # CycloneDDS + Iceoryx + colcon defaults
+      - ./.ccache:/ros2_ws/.ccache                  # C++ build cache
+    working_dir: /ros2_ws
+    command: bash
+    stdin_open: true
+    tty: true
+    devices:
+      - /dev/bus/usb:/dev/bus/usb                   # USB 3.1: Intel RealSense D415
+      - /dev/ttyUSB0:/dev/ttyUSB0                   # Serial: Quectel L86 GNSS
+      - /dev/hailo0:/dev/hailo0                     # PCIe: Hailo-8 AI HAT
+    network_mode: "host"
+    ipc: "host"
+    privileged: true

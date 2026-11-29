@@ -1,0 +1,957 @@
+%% topic_referansi.tex  —  DEOS ROS 2 Topic Referans Kılavuzu
+%% Derlemek için:  pdflatex topic_referansi.tex  (2 geçiş)
+
+\documentclass[11pt,a4paper]{article}
+
+% ── Paketler ────────────────────────────────────────────────────────────────
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[turkish]{babel}
+\usepackage{geometry}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{hyperref}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{parskip}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{calc}
+
+\geometry{left=2.2cm, right=2.2cm, top=2.5cm, bottom=2.5cm}
+
+% ── Renkler ─────────────────────────────────────────────────────────────────
+\definecolor{clrSensor}    {RGB}{0,90,180}
+\definecolor{clrPerception}{RGB}{0,140,70}
+\definecolor{clrFusion}    {RGB}{0,120,60}
+\definecolor{clrPlanning}  {RGB}{130,0,130}
+\definecolor{clrLane}      {RGB}{180,90,0}
+\definecolor{clrLocalize}  {RGB}{60,60,120}
+\definecolor{clrHW}        {RGB}{100,60,20}
+\definecolor{clrSafety}    {RGB}{170,0,0}
+\definecolor{clrFailsafe}  {RGB}{140,20,20}
+\definecolor{clrActuator}  {RGB}{50,80,50}
+\definecolor{codebg}       {RGB}{248,248,248}
+\definecolor{cardbg}       {RGB}{250,250,252}
+
+% ── Listings ────────────────────────────────────────────────────────────────
+\lstset{
+  backgroundcolor=\color{codebg},
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{gray!40},
+  showstringspaces=false,
+  numbers=none,
+}
+
+% ── Üstbilgi ────────────────────────────────────────────────────────────────
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textit{DEOS — ROS\,2 Topic Referans Kılavuzu}}
+\fancyhead[R]{\small\thepage}
+\fancyfoot[C]{\small TEKNOFEST 2026 Robotaksi-Binek}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ── Bölüm başlığı makrosu ───────────────────────────────────────────────────
+\newcommand{\sectionhead}[2]{%
+  \noindent
+  \colorbox{#1!18}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+    \vspace{3pt}%
+    \textbf{\color{#1}\large #2}%
+    \vspace{3pt}%
+  }}%
+  \par\vspace{4pt}%
+}
+
+% ── Topic Kart Makrosu ──────────────────────────────────────────────────────
+% Kullanım: \topiccard{renk}{yol}{tip}{yayıncı}{tüketici}{açıklama}
+\newcommand{\topiccard}[6]{%
+  \vspace{5pt}%
+  \noindent
+  \colorbox{#1!8}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+    \vspace{3pt}%
+    {\ttfamily\bfseries\color{#1} #2}%
+    \hfill{\ttfamily\footnotesize\color{gray} #3}%
+    \vspace{1pt}%
+  }}%
+  \par\noindent
+  \colorbox{cardbg}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+    \vspace{3pt}%
+    \begin{tabular}{@{}p{2.1cm}@{\hspace{4pt}}p{\dimexpr\linewidth-2.5cm-8\fboxsep\relax}@{}}
+      \textbf{Yayıncı}  & \texttt{\small #4} \\[1pt]
+      \textbf{Tüketici} & \texttt{\small #5} \\[4pt]
+      \multicolumn{2}{@{}p{\dimexpr\linewidth-8\fboxsep\relax}@{}}{#6}
+    \end{tabular}%
+    \vspace{3pt}%
+  }}%
+  \par%
+}
+
+% ── Belge ───────────────────────────────────────────────────────────────────
+\begin{document}
+
+% ── Kapak ───────────────────────────────────────────────────────────────────
+\begin{titlepage}
+  \centering
+  \vspace*{3.5cm}
+  {\Huge\bfseries DEOS\par}
+  \vspace{0.4cm}
+  {\Large ROS\,2 Topic Referans Kılavuzu\par}
+  \vspace{1.2cm}
+  {\large TEKNOFEST 2026 — Robotaksi-Binek Yarışması\par}
+  \vspace{0.5cm}
+  {\normalsize 49 topic · 10 katman · \texttt{deos\_root=/deos}\par}
+  \vfill
+  {\small\color{gray}
+    Her topic için: tam yol · mesaj tipi · yayıncı node · tüketici node(lar) · açıklama\\[4pt]
+    Topic yolları \texttt{build\_deos\_topics(deos\_root)} ile üretilir.}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ============================================================================
+\section{Genel Bakış}
+% ============================================================================
+
+\subsection{Katman Hiyerarşisi}
+
+\begin{center}
+\begin{tabular}{@{}clll@{}}
+\toprule
+\textbf{\#} & \textbf{Katman} & \textbf{Paket} & \textbf{Frekans} \\
+\midrule
+1 & Sensörler         & \texttt{sensors/\{camera,imu,lidar\}}            & 5–100 Hz \\
+2 & Algı (Ham)        & \texttt{vision\_bridge, lane\_tracking}           & 10–30 Hz \\
+3 & Algı Füzyonu      & \texttt{vision\_bridge/perception\_fusion}        & 20 Hz \\
+4 & Planlama          & \texttt{mission\_planning}                        & GPS callback \\
+5 & Şerit Kontrolü    & \texttt{lane\_tracking/lane\_control}             & 20 Hz \\
+6 & Lokalizasyon      & \texttt{sensor\_fusion, pcl\_localization\_ros2}  & 10–50 Hz \\
+7 & Donanım / Kontrol & \texttt{vehicle\_controller, stm32\_bridge}       & 20 Hz \\
+8 & Güvenlik          & \texttt{vision\_bridge} (violation)               & 20 Hz \\
+9 & Aktüatörler       & \texttt{stm32\_bridge}                            & 20 Hz \\
+10 & Failsafe         & \texttt{deos\_failsafe}                           & 20 Hz \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Temel Mesaj Tipleri}
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Tip} & \textbf{Tipik Kullanım} \\
+\midrule
+\texttt{std\_msgs/Bool}              & İkili sinyal (dur/git, aktif/pasif) \\
+\texttt{std\_msgs/Float32}           & Skaler oran [0,1] veya fiziksel değer (m/s, derece, saniye) \\
+\texttt{std\_msgs/Int32}             & Tam sayı sayaç \\
+\texttt{std\_msgs/Int8}              & Küçük kod değeri (niyet kodu) \\
+\texttt{std\_msgs/String (JSON)}     & Yapılandırılmış veri yükü \\
+\texttt{std\_msgs/Float32MultiArray} & Düzleştirilmiş 2D nokta dizisi \\
+\texttt{sensor\_msgs/Image}          & Kamera görüntü çerçevesi \\
+\texttt{sensor\_msgs/CameraInfo}     & Kamera iç parametreleri (K matrisi, distorsiyon) \\
+\texttt{sensor\_msgs/Imu}            & İvme + jiroskop + oryantasyon \\
+\texttt{sensor\_msgs/NavSatFix}      & GPS enlem/boylam/yükseklik \\
+\texttt{sensor\_msgs/PointCloud2}    & 3D nokta bulutu \\
+\texttt{nav\_msgs/Odometry}          & Konum + hız + kovaryans \\
+\texttt{geometry\_msgs/Twist}        & Lineer ve açısal hız komutu \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Topic İsimlendirme Kuralı}
+
+\begin{lstlisting}
+/deos/<katman>/<alt_katman>/<topic_adi>
+# Ornek: /deos/perception/fusion/emergency_stop
+\end{lstlisting}
+
+Kök \texttt{/deos} launch parametresi \texttt{deos\_root} ile değiştirilebilir.
+Tek istisna: \texttt{pcl\_localization\_ros2} paketi \texttt{/odometry/icp} yolunu
+kök namespace'de yayınlar (remap henüz uygulanmamıştır).
+
+\newpage
+
+% ============================================================================
+\section{Sensör Topic'leri}
+\label{sec:sensors}
+% ============================================================================
+
+\sectionhead{clrSensor}{Katman 1 — Sensors}
+
+Ham donanım verisi. Hiçbir filtre veya füzyon uygulanmaz.
+
+% ────────────────────────────────────────────────────────────────────────────
+\topiccard{clrSensor}
+  {/deos/sensors/camera/color/image\_raw}
+  {sensor\_msgs/Image}
+  {realsense\_d415\_node}
+  {stereo\_detector\_node, failsafe\_supervisor\_node}
+  {Intel RealSense D415 RGB kamera çerçevesi.
+   Encoding: \texttt{bgr8}, çözünürlük: 640$\times$480\,px (varsayılan).
+   Failsafe bu topic'i sağlık izleme için dinler; görüntü içeriğini işlemez.}
+
+\topiccard{clrSensor}
+  {/deos/sensors/camera/depth/image\_raw}
+  {sensor\_msgs/Image}
+  {realsense\_d415\_node}
+  {stereo\_detector\_node}
+  {D415 derinlik görüntüsü. Encoding: \texttt{16UC1}, birim: mm.
+   Metre dönüşümü: değer / 1000.
+   \texttt{stereo\_detector\_node} her tespit bbox'ı için orta bölge medyanını alır.}
+
+\topiccard{clrSensor}
+  {/deos/sensors/camera/color/camera\_info}
+  {sensor\_msgs/CameraInfo}
+  {realsense\_d415\_node}
+  {stereo\_detector\_node}
+  {RGB kamera iç parametreleri: \texttt{K} matrisi (fx, fy, cx, cy) ve
+   distorsiyon katsayıları. Kalibrasyon yapılana kadar yaklaşık değerler kullanılır
+   (fx$\approx$fy$\approx$320\,px, cx=320, cy=240).}
+
+\topiccard{clrSensor}
+  {/deos/sensors/camera/depth/camera\_info}
+  {sensor\_msgs/CameraInfo}
+  {realsense\_d415\_node}
+  {stereo\_detector\_node}
+  {Derinlik kamera iç parametreleri. Stereo baseline ve derinlik ölçek faktörünü içerir.}
+
+\topiccard{clrSensor}
+  {/deos/sensors/imu/data}
+  {sensor\_msgs/Imu}
+  {imu\_node}
+  {ekf\_node (robot\_localization), failsafe\_supervisor\_node}
+  {\texttt{linear\_acceleration} (m/s$^2$, xyz),
+   \texttt{angular\_velocity} (rad/s, xyz),
+   \texttt{orientation} quaternion (jiroskop-Z entegrasyonu).
+   Frekans: 100\,Hz. Seri port üzerinden pynmea2 ile okunur.}
+
+\topiccard{clrSensor}
+  {/deos/sensors/gps/fix}
+  {sensor\_msgs/NavSatFix}
+  {gps\_node}
+  {navsat\_transform\_node (robot\_localization), bag\_record}
+  {Ham GPS ölçümü. \texttt{latitude}/\texttt{longitude} (decimal degree),
+   \texttt{altitude} (m). Quectel L86 EVB seri port üzerinden okunur.
+   \texttt{status.status=0} = STATUS\_FIX.}
+
+\topiccard{clrSensor}
+  {/deos/sensors/gps/filtered}
+  {sensor\_msgs/NavSatFix}
+  {navsat\_transform\_node}
+  {—}
+  {EKF filtreli GPS. \texttt{robot\_localization} paketi tarafından
+   IMU ile birleştirilerek üretilir. Ham GPS'e göre daha düşük gürültü.
+   Şu an doğrudan tüketici yoktur; \texttt{odom/gps} üzerinden dolaylı kullanılır.}
+
+\topiccard{clrSensor}
+  {/deos/sensors/lidar/points\_downsampled}
+  {sensor\_msgs/PointCloud2}
+  {sick\_multiscan165 (lidarfilters.launch)}
+  {lidar\_obstacle\_node}
+  {Voxel grid ile örneklenmiş LiDAR nokta bulutu.
+   Frame: \texttt{base\_link}. REP-103: x=ileri, y=sol, z=yukarı.
+   SICK multiSCAN165 tam çerçeve çıkışından filtreleme sonrası üretilir.}
+
+\topiccard{clrSensor}
+  {/deos/sensors/lidar/cloud\_unstructured\_fullframe}
+  {sensor\_msgs/PointCloud2}
+  {sick\_multiscan165}
+  {failsafe\_supervisor\_node, pcl\_localization\_node}
+  {Tam çerçeve yapılandırılmamış nokta bulutu (örnekleme uygulanmamış).
+   Failsafe bu topic'i yaşam işareti olarak izler.
+   PCL lokalizasyon bu buluttan ICP ile konum hesaplar.}
+
+\newpage
+
+% ============================================================================
+\section{Algı (Ham Tespit) Topic'leri}
+\label{sec:perception_raw}
+% ============================================================================
+
+\sectionhead{clrPerception}{Katman 2 — Perception (Ham)}
+
+Ham algı sonuçları. Füzyon uygulanmamış; doğrudan \texttt{perception\_fusion\_node}'a iletilir.
+
+\topiccard{clrPerception}
+  {/deos/perception/stereo/detections}
+  {std\_msgs/String (JSON dizisi)}
+  {stereo\_detector\_node}
+  {perception\_fusion\_node, failsafe\_supervisor\_node}
+  {YOLO (Ultralytics veya Hailo-8) nesne tespitleri.
+   Her nesne: \texttt{class\_name}, \texttt{confidence},
+   \texttt{bbox\_px} [x1,y1,x2,y2], \texttt{distance\_m},
+   \texttt{lateral\_m}. JSON formatı için bkz. Bölüm~\ref{sec:json}.}
+
+\topiccard{clrPerception}
+  {/deos/perception/lidar/obstacles}
+  {std\_msgs/String (JSON dizisi)}
+  {lidar\_obstacle\_node}
+  {perception\_fusion\_node}
+  {LiDAR DBSCAN küme çıkışları. Sadece şerit koridoru içindeki kümeler iletilir.
+   Her küme: \texttt{kind} (barrier/cone/pedestrian/unknown),
+   \texttt{confidence}, \texttt{distance\_m}, \texttt{lateral\_m}.}
+
+\topiccard{clrPerception}
+  {/deos/perception/lane/center\_pts}
+  {std\_msgs/Float32MultiArray}
+  {lane\_detection\_node}
+  {lane\_control\_node}
+  {Şerit merkez noktaları piksel koordinatında.
+   Düzleştirilmiş format: \texttt{[x0,y0, x1,y1, \ldots]}.
+   YOLOv8-seg veya Hailo NPU segmentasyonu çıkışından türetilir.}
+
+\topiccard{clrPerception}
+  {/deos/perception/lane/debug}
+  {std\_msgs/String (JSON)}
+  {lane\_detection\_node}
+  {— (yalnızca geliştirme)}
+  {Şerit algı hata ayıklama bilgisi: tespit edilen şerit sayısı,
+   mask koordinatları, güven skoru. Canlı sistemde tüketilmez; bag kaydına gider.}
+
+\topiccard{clrPerception}
+  {/deos/perception/lane/walls}
+  {sensor\_msgs/PointCloud2}
+  {lane\_detection\_node}
+  {perception\_fusion\_node}
+  {Şerit duvarı/sınır nokta bulutu. Frame: \texttt{base\_link}.
+   \texttt{perception\_fusion\_node} bu bulutu sol/sağ $y$ sınırına
+   dönüştürerek \texttt{LaneBounds} nesnesi üretir ve şerit ihlal
+   kontrolünde kullanır.}
+
+\subsection{JSON Formatları}
+\label{sec:json}
+
+\textbf{Stereo Detections:}
+\begin{lstlisting}
+[
+  {
+    "class_name": "pedestrian",          // DEOS kanonik sinif adi
+    "confidence": 0.91,                  // [0.0, 1.0]
+    "bbox_px": [120.0, 85.0, 210.0, 320.0],  // [x1, y1, x2, y2] piksel
+    "distance_m": 4.2,                   // derinlik ornegi medyani (null olabilir)
+    "lateral_m": 0.35                    // pozitif=sol (REP-103), null olabilir
+  }
+]
+\end{lstlisting}
+
+\textbf{LiDAR Obstacles:}
+\begin{lstlisting}
+[
+  {
+    "kind": "barrier",     // "pedestrian" | "cone" | "barrier" | "unknown"
+    "confidence": 0.85,
+    "distance_m": 3.1,
+    "lateral_m": -0.6,    // negatif=sag
+    "bbox_px": null        // LiDAR icin genellikle null
+  }
+]
+\end{lstlisting}
+
+\newpage
+
+% ============================================================================
+\section{Algı Füzyon Topic'leri}
+\label{sec:fusion}
+% ============================================================================
+
+\sectionhead{clrFusion}{Katman 3 — Perception Fusion}
+
+\texttt{perception\_fusion\_node} 20\,Hz döngüsünde tüm algı modüllerini
+(trafik ışığı, tabela, engel, park, slalom) \texttt{DecisionArbiter} üzerinden
+birleştirir. Üretilen kararlar kontrol ve planlama katmanlarına iletilir.
+
+\topiccard{clrFusion}
+  {/deos/perception/fusion/emergency\_stop}
+  {std\_msgs/Bool}
+  {perception\_fusion\_node}
+  {vehicle\_controller\_node}
+  {\textbf{Acil dur kararı.} \texttt{true} ise araç derhal durmalıdır.
+   Tetikleyiciler: kırmızı ışık ($\leq$3\,m), NO\_ENTRY tabelası,
+   yaya ($\leq$5\,m), dinamik engel (dur fazı), tüm sensörler zaman aşımı.}
+
+\topiccard{clrFusion}
+  {/deos/perception/fusion/speed\_cap}
+  {std\_msgs/Float32}
+  {perception\_fusion\_node}
+  {vehicle\_controller\_node}
+  {\textbf{Hız üst limiti oranı.} Aralık: [0.0, 1.0].
+   Tüm adaylar arasından minimum alınır (arbiter mantığı).
+   0.0 = tam dur, 1.0 = kısıtlama yok.
+   Formül: $v_{final} = \min(\text{speed\_cap}_{perc},\;\text{speed\_cap}_{fs},\;v_{plan},\;v_{lane}) \times v_{max}$.}
+
+\topiccard{clrFusion}
+  {/deos/perception/fusion/steering\_override}
+  {std\_msgs/Float32}
+  {perception\_fusion\_node}
+  {vehicle\_controller\_node}
+  {\textbf{Direksiyon geçersiz kılma.} Aralık: [-1.0, 1.0].
+   Negatif = sola, pozitif = sağa. Yalnızca
+   \texttt{has\_steering\_override=true} iken geçerlidir.
+   Statik/dinamik engel geçişlerinde üretilir.}
+
+\topiccard{clrFusion}
+  {/deos/perception/fusion/has\_steering\_override}
+  {std\_msgs/Bool}
+  {perception\_fusion\_node}
+  {vehicle\_controller\_node}
+  {\textbf{Direksiyon geçersiz kılma aktif mi?}
+   \texttt{true} iken \texttt{vehicle\_controller\_node} GPS planlama
+   direksiyon referansı yerine \texttt{steering\_override} değerini kullanır.
+   Şerit algısı ve engel kaçınma tazeyken aktifleşir.}
+
+\topiccard{clrFusion}
+  {/deos/perception/fusion/park\_complete}
+  {std\_msgs/Bool}
+  {perception\_fusion\_node}
+  {mission\_planning\_node}
+  {\textbf{Park manevra tamamlandı sinyali.}
+   \texttt{ParkingLogic} PARKED fazına geçince \texttt{true} yayınlar.
+   \texttt{mission\_planning\_node} bu sinyali alınca park waypoint'ini
+   tamamlandı olarak işaretler ve sonraki waypoint'e geçer.}
+
+\topiccard{clrFusion}
+  {/deos/perception/fusion/turn\_permissions}
+  {std\_msgs/String (JSON)}
+  {perception\_fusion\_node}
+  {mission\_planning\_node}
+  {\textbf{Dönüş izinleri.} Trafik tabelalarından üretilir (NO\_LEFT\_TURN,
+   MUST\_RIGHT, ROUNDABOUT, vb.).
+   \texttt{mission\_planning\_node} yaklaşan waypoint'te bu kısıtlara göre
+   Dijkstra ile yeniden rota hesaplar.
+   JSON formatı için bkz. Bölüm~\ref{sec:fusion_json}.}
+
+\topiccard{clrFusion}
+  {/deos/perception/fusion/decision\_debug}
+  {std\_msgs/String (JSON)}
+  {perception\_fusion\_node}
+  {mission\_planning\_node}
+  {\textbf{Karar hata ayıklama bilgisi.} Tüm aday kararları, final kararı,
+   \texttt{entry\_blocked} bayrağı (NO\_ENTRY tabelası) ve reason code listesi.
+   \texttt{mission\_planning\_node} \texttt{road\_blocked} ve \texttt{entry\_blocked}
+   sinyallerini bu JSON'dan okur.
+   JSON formatı için bkz. Bölüm~\ref{sec:fusion_json}.}
+
+\topiccard{clrFusion}
+  {/deos/perception/fusion/green\_elapsed\_s}
+  {std\_msgs/Float32}
+  {perception\_fusion\_node}
+  {vehicle\_controller\_node}
+  {\textbf{Yeşil ışık geçen süre (saniye).}
+   Yeşil ışık onaylandığı andan itibaren geçen süre.
+   $-1.0$ = yeşil ışık yok / algılanmadı.
+   \texttt{vehicle\_controller\_node} şu eşikleri izler:
+   $\leq$5\,s = +40\,puan bandı, 5–30\,s = +20\,puan bandı,
+   $>$30\,s = $-$20\,puan riski (log uyarısı üretir).}
+
+\subsection{Fusion JSON Formatları}
+\label{sec:fusion_json}
+
+\textbf{Turn Permissions:}
+\begin{lstlisting}
+{
+  "left": true,
+  "straight": true,
+  "right": false,
+  "forced_direction": null
+  // "left"|"right"|"straight"|"pass_left"|"pass_right"|"roundabout"|null
+}
+\end{lstlisting}
+
+\textbf{Decision Debug:}
+\begin{lstlisting}
+{
+  "ts_monotonic": 12345.678,
+  "fresh": { "stereo": true, "lidar": true, "lane_walls": false },
+  "entry_blocked": false,       // NO_ENTRY tabelasi algilandi mi
+  "candidates": [
+    {
+      "name": "light",
+      "emergency_stop": true,
+      "speed_cap": 0.0,
+      "reasons": ["light_must_stop"]
+    }
+  ],
+  "final": {
+    "emergency_stop": true,
+    "speed_cap": 0.0,
+    "has_steer_override": false,
+    "steer_override": 0.0,
+    "reasons": ["light_must_stop"]
+  }
+}
+\end{lstlisting}
+
+\subsection{Reason Code Listesi}
+
+\begin{center}
+\begin{tabular}{@{}p{5.5cm}p{8.5cm}@{}}
+\toprule
+\textbf{Kod} & \textbf{Anlamı} \\
+\midrule
+\texttt{light\_must\_stop}         & Kırmızı ışık → acil dur \\
+\texttt{light\_red\_slow}          & Kırmızı ışık → yavaşlama bandı \\
+\texttt{light\_yellow\_slow}       & Sarı ışık → yavaşlama \\
+\texttt{sign\_must\_stop}          & DUR tabelası ($\leq$5\,m) → acil dur \\
+\texttt{sign\_speed\_cap}          & Tabela kaynaklı hız kısıtı \\
+\texttt{obstacle\_emergency\_stop} & Engel (LiDAR/stereo) → acil dur \\
+\texttt{road\_blocked}             & Yol tamamen tıkandı → replanning \\
+\texttt{entry\_blocked}            & NO\_ENTRY tabelası → replanning \\
+\texttt{static\_avoid}             & Statik engel → şerit değiştirme \\
+\texttt{dynamic\_avoid}            & Dinamik engel (yaya) → bekle + yavaş geç \\
+\texttt{park\_mode}                & Park arama/manevra modu \\
+\texttt{park\_no\_eligible}        & İzinli park slotu bulunamadı \\
+\texttt{slalom}                    & Slalom (koni) manevra aktif \\
+\texttt{all\_sensors\_lost}        & Tüm sensörler zaman aşımında \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\newpage
+
+% ============================================================================
+\section{Planlama Topic'leri}
+\label{sec:planning}
+% ============================================================================
+
+\sectionhead{clrPlanning}{Katman 4 — Mission Planning}
+
+\texttt{mission\_planning\_node} GeoJSON görev dosyasını okur, GPS
+callback'lerinde waypoint takibi yapar ve gerektiğinde Dijkstra ile
+yeniden rota hesaplar (road\_blocked, entry\_blocked, dönüş kısıtı).
+
+\topiccard{clrPlanning}
+  {/deos/planning/steering\_ref}
+  {std\_msgs/Float32}
+  {mission\_planning\_node}
+  {vehicle\_controller\_node, failsafe\_supervisor\_node}
+  {\textbf{GPS bazlı direksiyon referansı.} Aralık: [-1.0, 1.0].
+   Haversine azimuth + enine sapma (XTE) kombinasyonu.
+   \texttt{vehicle\_controller\_node} şerit kontrolü taze değilse bu değeri kullanır.
+   Failsafe doğrulama için izler.}
+
+\topiccard{clrPlanning}
+  {/deos/planning/speed\_limit}
+  {std\_msgs/Float32}
+  {mission\_planning\_node}
+  {vehicle\_controller\_node, failsafe\_supervisor\_node}
+  {\textbf{Planlama hız limiti oranı.} Aralık: [0.0, 1.0].
+   Waypoint \texttt{speed\_limit\_ratio} değeri.
+   GPS zaman aşımında kademeli düşer (2\,s sonra $\times$0.5, 5\,s sonra 0.0).}
+
+\topiccard{clrPlanning}
+  {/deos/planning/current\_task}
+  {std\_msgs/String}
+  {mission\_planning\_node}
+  {— (bilgi amaçlı, bag kaydı)}
+  {\textbf{Aktif görev türü.}
+   Değerler: \texttt{pickup} | \texttt{dropoff} | \texttt{park} |
+   \texttt{checkpoint} | \texttt{waiting\_go} | boş string.
+   Kontrol katmanı bu değeri okumaz; teşhis/log amaçlıdır.}
+
+\topiccard{clrPlanning}
+  {/deos/planning/arrived}
+  {std\_msgs/Bool}
+  {mission\_planning\_node}
+  {— (bag kaydı)}
+  {\textbf{Hedefe varış sinyali.}
+   Araç waypoint varış yarıçapı içine girince \texttt{true}.
+   PICKUP/DROPOFF için ek 30° heading toleransı aranır.
+   Şu an harici tüketici yoktur; bag kaydına düşer.}
+
+\topiccard{clrPlanning}
+  {/deos/planning/park\_mode}
+  {std\_msgs/Bool}
+  {mission\_planning\_node}
+  {perception\_fusion\_node}
+  {\textbf{Park arama/manevra modu.}
+   \texttt{true} iken \texttt{perception\_fusion\_node}
+   \texttt{ParkingLogic} adayını aktifleştirir.
+   Araç park waypoint'ine yaklaşınca \texttt{true} olur.}
+
+\topiccard{clrPlanning}
+  {/deos/planning/park\_remaining\_s}
+  {std\_msgs/Float32}
+  {mission\_planning\_node}
+  {— (bag kaydı)}
+  {\textbf{Park manevra kalan süresi (saniye).}
+   Şartname: araç park alanına girdikten sonra 3 dakika içinde park etmelidir.
+   0.0 = süre doldu veya park tamamlandı.}
+
+\newpage
+
+% ============================================================================
+\section{Şerit Kontrol Topic'leri}
+\label{sec:lane}
+% ============================================================================
+
+\sectionhead{clrLane}{Katman 5 — Lane Control}
+
+\texttt{lane\_control\_node} şerit merkez noktalarından direksiyon ve hız
+referansı üretir. \texttt{vehicle\_controller\_node} bu referansları GPS
+planlamasına öncelikli alternatif olarak 0.2\,s tazelik kontrolüyle seçer.
+
+\topiccard{clrLane}
+  {/deos/lane/steering\_ref}
+  {std\_msgs/Float32}
+  {lane\_control\_node}
+  {vehicle\_controller\_node}
+  {\textbf{Şerit bazlı direksiyon referansı.} Aralık: [-1.0, 1.0].
+   Merkez noktaların orta sapmasından hesaplanır
+   (\texttt{steer\_cmd\_mul=0.65} ile ölçeklenir).
+   Tazelik eşiği: 0.2\,s (\texttt{lane\_timeout\_s}).
+   Taze ise GPS referansının önüne geçer.}
+
+\topiccard{clrLane}
+  {/deos/lane/speed\_limit}
+  {std\_msgs/Float32}
+  {lane\_control\_node}
+  {vehicle\_controller\_node}
+  {\textbf{Şerit bazlı hız limiti.} Aralık: [0.0, 1.0].
+   Düz gidiş: 0.5, dönüş ($|\text{steer}|>0.2$): 0.35.
+   Şerit kaybolduğunda 1\,s içinde son değerin 0.8 katına iner, sonra 0.0 olur.
+   \texttt{vehicle\_controller\_node}'da \texttt{min(planning\_speed, lane\_speed)} uygulanır.}
+
+\topiccard{clrLane}
+  {/deos/control/intent}
+  {std\_msgs/Int8}
+  {— (henüz uygulanmadı)}
+  {lane\_control\_node (\texttt{use\_intent=false})}
+  {\textbf{Şerit değiştirme niyeti.}
+   1 = sola geç, 2 = sağa geç, 0 = sıfırla.
+   Publisher henüz yazılmamıştır; \texttt{lane\_control\_node} parametresi
+   \texttt{use\_intent=false} ile devre dışıdır.
+   Gelecekte planlama katmanı tarafından üretilmesi planlanmaktadır.}
+
+\newpage
+
+% ============================================================================
+\section{Lokalizasyon Topic'leri}
+\label{sec:localization}
+% ============================================================================
+
+\sectionhead{clrLocalize}{Katman 6 — Localization}
+
+Üç lokalizasyon kaynağı \texttt{final\_odom\_node} tarafından birleştirilir.
+ICP verisi tazeyse ($<$0.2\,s) ICP, aksi hâlde EKF kullanılır.
+
+\topiccard{clrLocalize}
+  {/deos/localization/odom/gps}
+  {nav\_msgs/Odometry}
+  {navsat\_transform\_node (robot\_localization)}
+  {ekf\_node}
+  {\textbf{GPS odometrisi.}
+   \texttt{NavSatFix} $\rightarrow$ \texttt{Odometry} dönüşümü.
+   Yüksek gürültülü; EKF'e birincil konum girdisi olarak kullanılır.
+   Doğrudan kontrol katmanına iletilmez.}
+
+\topiccard{clrLocalize}
+  {/deos/localization/odom/ekf}
+  {nav\_msgs/Odometry}
+  {ekf\_node (robot\_localization)}
+  {final\_odom\_node}
+  {\textbf{EKF füzyon odometrisi.} GPS + IMU birleşimi.
+   \texttt{pose.pose.orientation} quaternion'dan heading hesaplanır.
+   ICP verisi stale olduğunda \texttt{final\_odom\_node} bu kaynağa döner.}
+
+\topiccard{clrLocalize}
+  {/odometry/icp \normalfont\small(kök namespace)}
+  {nav\_msgs/Odometry}
+  {pcl\_localization\_node}
+  {final\_odom\_node}
+  {\textbf{LiDAR ICP odometrisi.}
+   \texttt{pcl\_localization\_ros2} paketinin varsayılan çıkışı.
+   \textbf{Not:} \texttt{/deos/} öneki yoktur; remap henüz uygulanmamıştır.
+   Yüksek hassasiyetli; taze iken EKF'in önüne geçer.}
+
+\topiccard{clrLocalize}
+  {/deos/localization/odom/final}
+  {nav\_msgs/Odometry}
+  {final\_odom\_node}
+  {mission\_planning\_node}
+  {\textbf{Birleşik nihai odometri.}
+   ICP $<$0.2\,s taze → ICP; aksi → EKF.
+   \texttt{mission\_planning\_node} heading kaynağı olarak bu topic'i kullanır
+   (\texttt{heading\_source=final\_odom}).}
+
+\newpage
+
+% ============================================================================
+\section{Donanım ve Kontrol Topic'leri}
+\label{sec:hw_control}
+% ============================================================================
+
+\sectionhead{clrHW}{Katman 7 — Hardware / Control}
+
+\topiccard{clrHW}
+  {/deos/hardware/motion\_enable}
+  {std\_msgs/Bool}
+  {STM32 (micro-ROS / UDP)}
+  {vehicle\_controller\_node, perception\_fusion\_node, stm32\_bridge\_node, mission\_planning\_node}
+  {\textbf{STM32 hareket izni.}
+   \texttt{false} = DUR, \texttt{true} = DEVAM. Olay bazlı yayın (sadece değişimde).
+   0.5\,s zaman aşımı: mesaj gelmezse \texttt{fail\_safe\_stop=true}
+   ise tüm node'lar hareketi durdurur.
+   \texttt{mission\_planning\_node}'da Go sinyali olarak da işlev görür.}
+
+\topiccard{clrHW}
+  {/deos/hardware/autonomy\_enable}
+  {std\_msgs/Bool}
+  {STM32 / operatör}
+  {vehicle\_controller\_node, perception\_fusion\_node}
+  {\textbf{Otonom mod etkin mi.}
+   \texttt{false} = manuel sürüş: algı/kontrol node'ları \texttt{/cmd\_vel}
+   yayınlamaz, STM32 manuel komutlarla araç sürülür.
+   \texttt{true} = otonom: tüm kontrol katmanı devreye girer.}
+
+\topiccard{clrHW}
+  {/deos/control/cmd\_vel}
+  {geometry\_msgs/Twist}
+  {vehicle\_controller\_node}
+  {stm32\_bridge\_node, failsafe\_supervisor\_node}
+  {\textbf{Araç hız komutu.}
+   \texttt{linear.x} = hedef hız [0, \texttt{max\_speed\_mps}=3.0\,m/s].
+   \texttt{angular.z} = dönüş hızı [$-$\texttt{max\_steer}, +\texttt{max\_steer}=1.0\,rad/s].
+   20\,Hz. Failsafe bu topic'i kontrol doğrulaması için izler.}
+
+\newpage
+
+% ============================================================================
+\section{Güvenlik Topic'leri}
+\label{sec:safety}
+% ============================================================================
+
+\sectionhead{clrSafety}{Katman 8 — Safety}
+
+\topiccard{clrSafety}
+  {/deos/safety/emergency\_stop}
+  {std\_msgs/Bool}
+  {vehicle\_controller\_node}
+  {STM32 (micro-ROS / UDP)}
+  {\textbf{STM32'ye acil dur pulse'u.}
+   Yükselen kenarda sınırlı sayıda \texttt{true} pulse üretilir
+   (\texttt{safety\_emergency\_stop\_pulse\_count=3}).
+   Acil dur kalktıktan sonra \texttt{false} gönderilir.
+   Birincil dur yolu: \texttt{/deos/perception/fusion/emergency\_stop}
+   üzerinden zaten uygulanır; bu topic ikincil güvencedir.}
+
+\topiccard{clrSafety}
+  {/deos/safety/lane/violation}
+  {std\_msgs/Bool}
+  {perception\_fusion\_node}
+  {failsafe\_supervisor\_node}
+  {\textbf{Anlık şerit ihlali durumu.}
+   \texttt{true} = araç tekerleği şerit sınırı dışında.
+   Araç yarı genişliği (\texttt{vehicle\_half\_width\_m=0.75\,m})
+   ile LaneBounds karşılaştırılır.
+   \textbf{Failsafe tepkisi:} ihlal aktifken hız tavanı 0.5'e düşürülür
+   (SLOW\_DOWN seviyesi); emergency stop üretilmez.}
+
+\topiccard{clrSafety}
+  {/deos/safety/lane/violation\_count}
+  {std\_msgs/Int32}
+  {perception\_fusion\_node}
+  {failsafe\_supervisor\_node}
+  {\textbf{Şerit ihlal sayacı.}
+   Her \texttt{violation\_bucket\_s=10\,s} penceresinde ihlal varsa +1 artar.
+   Failsafe diagnostics JSON'a \texttt{lane\_violation\_count} olarak eklenir.}
+
+\topiccard{clrSafety}
+  {/deos/safety/lane/violation\_seconds}
+  {std\_msgs/Float32}
+  {perception\_fusion\_node}
+  {failsafe\_supervisor\_node}
+  {\textbf{Toplam ihlal süresi (saniye).}
+   Araç şerit dışında geçirdiği kümülatif süre.
+   Failsafe diagnostics JSON'a \texttt{lane\_violation\_seconds} olarak eklenir.
+   Şartname takibi ve yarışma sonrası analiz için bag kaydına düşer.}
+
+\newpage
+
+% ============================================================================
+\section{Aktüatör Topic'leri}
+\label{sec:actuators}
+% ============================================================================
+
+\sectionhead{clrActuator}{Katman 9 — Actuators (STM32)}
+
+\texttt{stm32\_bridge\_node}, \texttt{/cmd\_vel} (Twist) mesajını STM32
+mikroişlemcisinin anlayacağı düşük seviyeli Float32 komutlarına dönüştürür.
+
+\topiccard{clrActuator}
+  {/deos/actuators/stm32/speed\_delta\_mps}
+  {std\_msgs/Float32}
+  {stm32\_bridge\_node}
+  {STM32 (micro-ROS / UDP)}
+  {\textbf{Hız delta komutu (m/s).}
+   $\Delta v = v_{hedef} - v_{önceki}$.
+   Pozitif = hızlan, negatif = yavaşla.
+   Varsayılan mod: \texttt{publish\_speed\_delta=true},
+   \texttt{publish\_speed\_target=false}.
+   2 ondalık hassasiyetle yuvarlanır.}
+
+\topiccard{clrActuator}
+  {/deos/actuators/stm32/speed\_target\_mps}
+  {std\_msgs/Float32}
+  {stm32\_bridge\_node}
+  {STM32 (micro-ROS / UDP)}
+  {\textbf{Hedef hız (m/s).}
+   Mutlak hedef hız değeri. Varsayılan kapalıdır
+   (\texttt{publish\_speed\_target=false}).
+   Etkinleştirmek için launch parametresi değiştirilmelidir.}
+
+\topiccard{clrActuator}
+  {/deos/actuators/stm32/steering\_deg}
+  {std\_msgs/Float32}
+  {stm32\_bridge\_node}
+  {STM32 (micro-ROS / UDP)}
+  {\textbf{Direksiyon açısı (derece).}
+   Aralık: [$-$540.0°, +540.0°] (\texttt{steer\_deg\_limit=540.0}).
+   Normalize steer oranı $\times$ \texttt{steer\_deg\_limit}.
+   Pozitif = sağa, negatif = sola.
+   2 ondalık basamak hassasiyetiyle yuvarlanır.}
+
+\newpage
+
+% ============================================================================
+\section{Failsafe Topic'leri}
+\label{sec:failsafe}
+% ============================================================================
+
+\sectionhead{clrFailsafe}{Katman 10 — FailSafe Supervisor}
+
+\texttt{failsafe\_supervisor\_node} bağımsız güvenlik katmanıdır.
+Sensör/algı/planlama/kontrol sağlığını 20\,Hz döngüsünde izler;
+sorun tespitinde \texttt{vehicle\_controller\_node}'u geçersiz kılar.
+Ayrıca şerit ihlali verilerini de takip eder.
+
+\topiccard{clrFailsafe}
+  {/deos/failsafe/out/emergency\_stop}
+  {std\_msgs/Bool}
+  {failsafe\_supervisor\_node}
+  {vehicle\_controller\_node}
+  {\textbf{Failsafe acil dur çıkışı.}
+   Sensör zaman aşımı ($\geq$2 sensör), aşırı hız, planlama hatası
+   durumlarında \texttt{true}. \texttt{vehicle\_controller\_node}
+   bu sinyali algı acil durundan bağımsız olarak uygular (OR mantığı).}
+
+\topiccard{clrFailsafe}
+  {/deos/failsafe/out/speed\_cap}
+  {std\_msgs/Float32}
+  {failsafe\_supervisor\_node}
+  {vehicle\_controller\_node}
+  {\textbf{Failsafe hız tavanı.} Aralık: [0.0, 1.0].
+   FSM durumuna göre: PROCEED=1.0, CAREFUL=0.5, SLOW\_DOWN=0.2,
+   EMERGENCY\_STOP=0.0.
+   \textbf{Ek kural:} şerit ihlali aktifken en fazla 0.5 (\texttt{lane\_violation\_speed\_cap}).
+   \texttt{vehicle\_controller\_node}'da \texttt{min()} ile algı speed\_cap ile birleştirilir.}
+
+\topiccard{clrFailsafe}
+  {/deos/failsafe/out/diagnostics}
+  {std\_msgs/String (JSON)}
+  {failsafe\_supervisor\_node}
+  {— (log / bag kaydı)}
+  {\textbf{Failsafe durum diagnostiği.}
+   FSM durumu, aksiyon, hız tavanı, şerit ihlal bilgisi.
+   İçerik:
+   \texttt{fsm}, \texttt{action}, \texttt{speed\_cap},
+   \texttt{request\_emergency\_stop}, \texttt{reason},
+   \texttt{lane\_violation\_active}, \texttt{lane\_violation\_count},
+   \texttt{lane\_violation\_seconds}.}
+
+\topiccard{clrFailsafe}
+  {/deos/failsafe/in/fsm\_reset}
+  {std\_msgs/Bool}
+  {— (operatör / üst katman)}
+  {failsafe\_supervisor\_node}
+  {\textbf{FSM sıfırlama komutu.}
+   \texttt{true} → \texttt{FailSafeDecisionCore} durumu sıfırlanır.
+   Manuel müdahale veya görev başlangıcında hata durumundan çıkış için kullanılır.}
+
+\newpage
+
+% ============================================================================
+\section{Sistem Akış Özeti}
+\label{sec:flow}
+% ============================================================================
+
+\subsection{Acil Dur Zinciri}
+
+\begin{center}
+\begin{tabular}{@{}p{4.5cm}p{6cm}p{4cm}@{}}
+\toprule
+\textbf{Kaynak} & \textbf{Topic} & \textbf{Alıcı} \\
+\midrule
+\texttt{perception\_fusion\_node}  & \texttt{.../fusion/emergency\_stop}        & \texttt{vehicle\_controller} \\
+\texttt{failsafe\_supervisor\_node}& \texttt{.../failsafe/out/emergency\_stop}  & \texttt{vehicle\_controller} \\
+\texttt{vehicle\_controller\_node} & \texttt{.../safety/emergency\_stop}        & STM32 (micro-ROS) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+İki kaynak OR mantığıyla birleşir: herhangi biri \texttt{true} ise araç durur.
+
+\subsection{Hız Kısıtı Zinciri}
+
+\[
+v_{final} = \min\!\bigl(
+  v_{plan},\;
+  v_{lane},\;
+  \text{cap}_{perception},\;
+  \text{cap}_{failsafe}
+\bigr) \times v_{max}
+\]
+
+Şerit ihlali aktifken failsafe cap en fazla 0.5 olur:
+$\text{cap}_{failsafe} = \min\bigl(\text{cap}_{fsm},\; 0.5\bigr)$ (ihlal varsa).
+
+\subsection{Direksiyon Öncelik Sırası}
+
+\begin{center}
+\begin{tabular}{@{}p{0.5cm}p{4.5cm}p{5cm}p{4cm}@{}}
+\toprule
+\textbf{\#} & \textbf{Koşul} & \textbf{Kullanılan Referans} & \textbf{Kaynak} \\
+\midrule
+1 & \texttt{has\_steer\_override=true} & \texttt{fusion/steering\_override}  & \texttt{perception\_fusion} \\
+2 & lane\_control taze ($\leq$0.2\,s)  & \texttt{lane/steering\_ref}         & \texttt{lane\_control\_node} \\
+3 & diğer                              & \texttt{planning/steering\_ref}     & \texttt{mission\_planning} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Replanning Tetikleyicileri}
+
+\texttt{mission\_planning\_node} Dijkstra ile yeniden rota hesapladığı durumlar:
+
+\begin{itemize}[noitemsep, topsep=4pt]
+  \item \texttt{decision\_debug.final.reasons} içinde \texttt{"road\_blocked"} var
+  \item \texttt{decision\_debug.entry\_blocked = true} (NO\_ENTRY tabelası)
+  \item Sonraki waypoint'e $\leq$8\,m kaldıyken aktif dönüş kısıtı var
+        (\texttt{turn\_permissions})
+\end{itemize}
+
+Replanning sonrası \texttt{road\_blocked} ve \texttt{entry\_blocked} bayrakları
+sıfırlanır (yeni rotada aynı kısıt tekrar algılanana kadar beklenmez).
+
+\subsection{Başlangıç Sırası (Boot Sequence)}
+
+\begin{enumerate}[noitemsep, topsep=4pt]
+  \item Systemd \texttt{deos-bringup.service} → Docker Compose başlatır
+  \item Container içinde \texttt{colcon build} (install/ yoksa)
+  \item \texttt{ros2 launch vehicle\_bringup main.launch.py}
+  \item \texttt{ros2 bag record} otomatik başlar (\texttt{/ros2\_ws/bags/YYYY-MM-DD\_HH-MM-SS/})
+  \item \texttt{deos-health.service} 10\,s aralıkla 11 kritik node'u izler
+  \item 3 ardışık hata → \texttt{deos-bringup.service} yeniden başlatılır
+\end{enumerate}
+
+\vfill
+\begin{center}
+\small\color{gray}
+DEOS Topic Referans Kılavuzu — ROS\,2 Jazzy — \texttt{deos\_root=/deos}\\
+49 topic · 10 katman · \texttt{pdflatex topic\_referansi.tex} (2 geçiş)
+\end{center}
+
+\end{document}

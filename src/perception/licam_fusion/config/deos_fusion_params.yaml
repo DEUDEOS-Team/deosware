@@ -1,0 +1,30 @@
+# DEOS araç üstü LiDAR-Kamera 3D füzyon parametreleri
+# topic adları `deos_root` üzerinden `deos::build_deos_topics("/deos")` ile otomatik çözülür:
+#   camera_info : /deos/sensors/camera/color/camera_info
+#   bbox_2d     : /deos/perception/detections_2d
+#   lidar       : /deos/sensors/lidar/cloud_unstructured_fullframe
+#   out_3d      : /deos/perception/detections_3d
+#   markers     : /deos/perception/detections_3d_markers
+licam_fusion_node:
+  ros__parameters:
+    deos_root: "/deos"
+    lidar_frame_id: "laser"
+    output_frame_id: "base_link"
+    fixed_frame_id: ""
+    sync_queue_size: 15
+    max_sync_interval_sec: 0.08
+    detector_width: 640
+    detector_height: 480
+    use_rectified_image: false       # RealSense D415 ham (bgr8) görüntü yayınlar; d[] distorsiyonu kullanılır
+    one_shot_camera_info: true
+    min_points_per_bbox: 3           # Uzak koni ve tabelaları kaçırmamak için 3 nokta eşiği
+    cluster_tolerance: 0.75
+    min_depth: 0.3
+    max_depth: 35.0
+    box_shrink: 0.86
+    bin_size: 0.1
+    occlusion_handling: true
+    filter_ground: true              # Kutu alt kenarından sızan asfalt zemin noktalarını ele
+    max_camera_y: 1.25               # Kamera yerden 1.37 m yukarıda (+Y optik aşağı); >1.25 m zemin elenir
+    class_prior_weight: 0.35
+    publish_markers: true

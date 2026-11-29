@@ -1,0 +1,57 @@
+# ==============================================================================
+# DEOS 2D YOLOv8 Nesne, Trafik Işığı ve Yarışma Tabelası Tespit Parametreleri
+# ==============================================================================
+# Not:
+# 1) Modelinizin yanında `detection.txt` / `classes.txt` dosyası varsa sınıf sırası
+#    otomatik olarak o dosyadan okunur; yoksa aşağıdaki `class_names` sırası kullanılır.
+# 2) Tüm sınıf isimleri (Türkçe/İngilizce/alt-çizgili/ASCII varyasyonlar dahil) otomatik
+#    olarak `deos_algorithms` ve `licam_fusion` canonical etiketlerine eşlenir.
+# 3) 3B mesafe ve yanal konum kestirimi doğrudan C++ `licam_fusion` tarafından yapılır;
+#    bu düğüm yalnızca temiz ve düşük gecikmeli 2B `Detection2DArray` üretir.
+# ==============================================================================
+
+/**:
+  yolo_detector_2d_node:
+    ros__parameters:
+      deos_root: "/deos"
+      model_path: "/ros2_ws/models/detection.hef"
+      classes_file: ""                # Boşsa model_path ile aynı adlı .txt/.names aranır, yoksa class_names kullanılır
+      model_backend: "hailo"          # "hailo" | "ultralytics"
+      conf_threshold: 0.35
+      iou_threshold: 0.45
+      use_coco_mapping: false
+      hailo_use_scheduler: true
+
+      # Yarışma nesne + ışık renkleri + tüm trafik tabelaları varsayılan sınıf listesi (cls_id = 0..N-1)
+      # Kendi HEF modelinizin eğitim sırası farklıysa yalnızca bu listeyi modelinizin data.yaml sırasıyla güncelleyin!
+      class_names:
+        - "pedestrian"
+        - "vehicle"
+        - "cone"
+        - "barrier"
+        - "traffic_light_red"
+        - "traffic_light_yellow"
+        - "traffic_light_green"
+        - "dur tabelası"
+        - "girilmez"
+        - "yaya gecidi"
+        - "durak"
+        - "park"
+        - "park yapilmaz"
+        - "tunel"
+        - "isikli isaret cihazi"
+        - "saga donulmez"
+        - "sola donulmez"
+        - "sağdan gidiniz"
+        - "soldan gidin"
+        - "saga mecburi"
+        - "sola mecburi"
+        - "ileri mecburi"
+        - "ileri ve saga mecburi yon"
+        - "ileri ve sola mecburi yon"
+        - "ileriden saga mecburi yon"
+        - "ileriden sola mecburi yon"
+        - "doner kavsak"
+        - "sol seridin sonu"
+        - "sag seridin sonu"
+        - "iki yonlu yol"

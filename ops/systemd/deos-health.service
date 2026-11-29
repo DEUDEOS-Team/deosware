@@ -1,0 +1,19 @@
+[Unit]
+Description=DEOS System Health Watchdog (Docker + ROS 2 Graph)
+After=deos-bringup.service
+Requires=deos-bringup.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/deos
+Environment=REPO_ROOT=/opt/deos
+Environment=DEOS_HEALTH_INTERVAL_S=10
+Environment=DEOS_HEALTH_FAIL_THRESHOLD=3
+ExecStart=/usr/bin/python3 /opt/deos/ops/scripts/system_health_watchdog.py
+Restart=always
+RestartSec=2s
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

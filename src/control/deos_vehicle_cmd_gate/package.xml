@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>deos_vehicle_cmd_gate</name>
+  <version>0.2.0</version>
+  <description>DEOS Control Layer: Autoware-Style Vehicle Command Gate (REP-103 Ackermann Twist &amp; Safety/Brake Gate)</description>
+  <maintainer email="ardaefe.yilmaz@deu.edu.tr">DEOS Team</maintainer>
+  <license>Apache-2.0</license>
+
+  <depend>rclpy</depend>
+  <depend>geometry_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>deos_algorithms</depend>
+  <depend>deos_logging</depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

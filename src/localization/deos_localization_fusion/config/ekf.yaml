@@ -1,0 +1,53 @@
+ekf_filter_node:
+  ros__parameters:
+    use_sim_time: false
+    frequency: 30.0
+    sensor_timeout: 0.25
+    two_d_mode: true
+
+    map_frame: map
+    odom_frame: odom
+    base_link_frame: base_link
+    world_frame: odom
+
+    # 1. KAYNAK: GNSS'ten üretilen Kartezyen Odometri (X, Y)
+    odom0: /deos/localization/odom/gps
+    odom0_config: [true,  true,  false,
+                   false, false, false,
+                   false, false, false,
+                   false, false, false,
+                   false, false, false]
+    odom0_differential: false
+
+    # 2. KAYNAK: deos_ros_bridge üzerinden gelen Tekerlek Hızı + Ackermann Yaw Hızı
+    #    Tünel içinde GPS kesildiğinde kaymasız (drift-free) dead-reckoning sağlar!
+    twist0: /deos/vehicle/twist
+    twist0_config: [false, false, false,
+                    false, false, false,
+                    true,  true,  false,
+                    false, false, true,
+                    false, false, false]
+
+    # 3. KAYNAK: deos_ros_bridge üzerinden STM32 VCU'dan gelen IMU
+    imu0: /deos/sensors/imu/data
+    imu0_config: [false, false, false,
+                  false, false, true,
+                  false, false, false,
+                  false, false, true,
+                  true,  false, false]
+    imu0_differential: false
+    imu0_relative: true
+    imu0_remove_gravitational_acceleration: true
+
+    publish_tf: true
+
+navsat_transform:
+  ros__parameters:
+    use_sim_time: false
+    frequency: 20.0
+    delay: 2.0
+    magnetic_declination_radians: 0.096  # İzmir manyetik sapma (~5.5°)
+    yaw_offset: 0.0
+    zero_altitude: true
+    broadcast_cartesian_transform: false
+    publish_filtered_gps: true

@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>deos_bringup</name>
+  <version>0.2.0</version>
+  <description>Autoware-style modular launch bringup for the DEOS autonomous vehicle stack.</description>
+  <maintainer email="aaltindas.work@gmail.com">aaltindas</maintainer>
+  <license>Apache-2.0</license>
+
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>rclcpp_components</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>deos_algorithms</exec_depend>
+  <exec_depend>deos_camera_driver</exec_depend>
+  <exec_depend>deos_gnss_driver</exec_depend>
+  <exec_depend>deos_lidar_driver</exec_depend>
+  <exec_depend>deos_object_detector_2d</exec_depend>
+  <exec_depend>deos_road_segmentation</exec_depend>
+  <exec_depend>licam_fusion</exec_depend>
+  <exec_depend>deos_localization_fusion</exec_depend>
+  <exec_depend>pcl_localization_ros2</exec_depend>
+  <exec_depend>deos_mission_planner</exec_depend>
+  <exec_depend>deos_behavior_planner</exec_depend>
+  <exec_depend>deos_trajectory_follower</exec_depend>
+  <exec_depend>deos_vehicle_cmd_gate</exec_depend>
+  <exec_depend>deos_system_monitor</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

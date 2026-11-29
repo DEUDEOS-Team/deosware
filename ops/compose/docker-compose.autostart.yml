@@ -1,0 +1,3 @@
+services:
+  deos:
+    command: bash /ros2_ws/ops/scripts/autostart_system.sh
