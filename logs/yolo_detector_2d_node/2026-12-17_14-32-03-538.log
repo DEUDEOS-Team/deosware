@@ -1,0 +1,2 @@
+2026-12-17 14:32:03.719 | INFO | Hailo-8 YOLOv8 HEF hazır: /ros2_ws/models/yolov8s.hef (640x640)
+2026-12-17 14:32:03.771 | INFO | yolo_detector_2d_node ready | backend=hailo | classes=30

@@ -1,0 +1,2 @@
+2026-12-17 15:03:52.004 | INFO | road_segmentation_node: Hailo HEF hazır (/ros2_ws/models/model.hef)
+2026-12-17 15:04:01.502 | ERROR | Hailo seg inference: 'NoneType' object has no attribute 'infer'

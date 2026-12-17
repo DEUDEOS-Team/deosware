@@ -117,9 +117,9 @@ def generate_launch_description():
     """
     return LaunchDescription([
         DeclareLaunchArgument("deos_root", default_value="/deos"),
-        DeclareLaunchArgument("detection_model_path", default_value="/ros2_ws/models/detection.hef"),
+        DeclareLaunchArgument("detection_model_path", default_value="/ros2_ws/models/yolov8s.hef"),
         DeclareLaunchArgument("detection_classes_file", default_value=""),
-        DeclareLaunchArgument("lane_model_path", default_value="/ros2_ws/models/lane_seg.hef"),
+        DeclareLaunchArgument("lane_model_path", default_value="/ros2_ws/models/model.hef"),
         DeclareLaunchArgument("split_hailo_processes", default_value="false"),
         DeclareLaunchArgument("enable_licam_fusion", default_value="true"),
         OpaqueFunction(function=_setup_perception),

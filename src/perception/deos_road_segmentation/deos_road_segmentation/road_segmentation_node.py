@@ -200,7 +200,7 @@ class RoadSegmentationNode(Node):
         self.declare_parameter("publish_debug", False)
         self.declare_parameter("debug_topic", topics["perception_lane_debug"])
 
-        self.declare_parameter("hef_path", "/ros2_ws/models/lane_seg.hef")
+        self.declare_parameter("hef_path", "/ros2_ws/models/model.hef")
         self.declare_parameter("conf_thresh", 0.501)  # Sigmoid tabanı 0.500 olduğu için 0.501 kritik!
         self.declare_parameter("roi_top_ratio", 0.60)
         self.declare_parameter("smooth_alpha", 0.35)

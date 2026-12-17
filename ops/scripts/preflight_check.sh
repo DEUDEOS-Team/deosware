@@ -73,13 +73,13 @@ else
 fi
 
 if [ -f /ros2_ws/models/detection.hef ]; then
-    check_ok "Model mevcut: /ros2_ws/models/detection.hef"
+    check_ok "Model mevcut: /ros2_ws/models/yolov8s.hef"
 else
     check_warn "detection.hef bulunamadi"
 fi
 
 if [ -f /ros2_ws/models/lane_seg.hef ]; then
-    check_ok "Model mevcut: /ros2_ws/models/lane_seg.hef"
+    check_ok "Model mevcut: /ros2_ws/models/model.hef"
 else
     check_warn "lane_seg.hef bulunamadi"
 fi

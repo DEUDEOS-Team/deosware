@@ -412,7 +412,7 @@ class YoloDetector2DNode(Node):
         topics = build_deos_topics(str(self.get_parameter("deos_root").value))
         self.declare_parameter("rgb_topic", topics["sensors_camera_color"])
         self.declare_parameter("detections_2d_topic", topics["perception_detections_2d"])
-        self.declare_parameter("model_path", "/ros2_ws/models/detection.hef")
+        self.declare_parameter("model_path", "/ros2_ws/models/yolov8s.hef")
         self.declare_parameter("classes_file", "")
         self.declare_parameter("model_backend", "hailo")
         self.declare_parameter("conf_threshold", 0.35)

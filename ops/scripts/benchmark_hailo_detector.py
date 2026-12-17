@@ -39,7 +39,7 @@ import cv2
 import numpy as np
 
 # ── Varsayılan değerler ────────────────────────────────────────────────────
-DEFAULT_HEF     = "/ros2_ws/models/detection.hef"
+DEFAULT_HEF     = "/ros2_ws/models/yolov8s.hef"
 DEFAULT_CONF    = 0.35
 DEFAULT_IOU     = 0.45
 DEFAULT_CLASSES = ["cone", "barrier", "pedestrian", "vehicle",

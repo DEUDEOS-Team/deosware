@@ -8,7 +8,8 @@ from deos_algorithms.ros_topic_layout import build_deos_topics
 
 def _setup_lidar(context):
     root = LaunchConfiguration("deos_root").perform(context).strip() or "/deos"
-    hostname = LaunchConfiguration("lidar_hostname").perform(context).strip() or "192.168.0.1"
+    hostname = LaunchConfiguration("lidar_hostname").perform(context).strip() or "10.10.10.211"
+    udp_receiver_ip = LaunchConfiguration("lidar_udp_receiver_ip").perform(context).strip() or "10.10.10.20"
     frame_id = LaunchConfiguration("lidar_frame_id").perform(context).strip() or "laser"
     enable_voxel = LaunchConfiguration("enable_voxel_downsample").perform(context).strip().lower() in (
         "1", "true", "yes", "on"
@@ -22,6 +23,7 @@ def _setup_lidar(context):
             name="sick_multiscan165",
             parameters=[{
                 "hostname": hostname,
+                "udp_receiver_ip": udp_receiver_ip,
                 "scanner_type": "sick_multiscan",
                 "frame_id": frame_id,
                 "tf_publish_rate": 0.0,
@@ -65,7 +67,8 @@ def _setup_lidar(context):
 def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument("deos_root", default_value="/deos"),
-        DeclareLaunchArgument("lidar_hostname", default_value="192.168.0.1"),
+        DeclareLaunchArgument("lidar_hostname", default_value="10.10.10.211"),
+        DeclareLaunchArgument("lidar_udp_receiver_ip", default_value="10.10.10.20"),
         DeclareLaunchArgument("lidar_frame_id", default_value="laser"),
         DeclareLaunchArgument("enable_voxel_downsample", default_value="false"),
         OpaqueFunction(function=_setup_lidar),

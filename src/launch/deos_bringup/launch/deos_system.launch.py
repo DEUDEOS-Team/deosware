@@ -72,12 +72,13 @@ def generate_launch_description():
 
     return LaunchDescription([
         DeclareLaunchArgument("deos_root", default_value="/deos"),
-        DeclareLaunchArgument("mission_file", default_value=""),
-        DeclareLaunchArgument("centerlines_file", default_value=""),
-        DeclareLaunchArgument("detection_model_path", default_value="/ros2_ws/models/detection.hef"),
+        DeclareLaunchArgument("mission_file", default_value="ros2_ws/missions/teknofest_gorev.geojson"),
+        DeclareLaunchArgument("centerlines_file", default_value="ros2_ws/missions/teknofest_centerlines.geojson"),
+        DeclareLaunchArgument("detection_model_path", default_value="/ros2_ws/models/yolov8s.hef"),
         DeclareLaunchArgument("detection_classes_file", default_value=""),
-        DeclareLaunchArgument("lane_model_path", default_value="/ros2_ws/models/lane_seg.hef"),
-        DeclareLaunchArgument("lidar_hostname", default_value="192.168.0.1"),
+        DeclareLaunchArgument("lane_model_path", default_value="/ros2_ws/models/model.hef"),
+        DeclareLaunchArgument("lidar_hostname", default_value="10.10.10.211"),
+        DeclareLaunchArgument("lidar_udp_receiver_ip", default_value="10.10.10.20"),
         DeclareLaunchArgument("enable_licam_fusion", default_value="true"),
         DeclareLaunchArgument("enable_pcl_localization", default_value="true"),
         DeclareLaunchArgument("split_hailo_processes", default_value="false"),
@@ -121,6 +122,7 @@ def generate_launch_description():
             launch_arguments={
                 "deos_root": LaunchConfiguration("deos_root"),
                 "lidar_hostname": LaunchConfiguration("lidar_hostname"),
+                "lidar_udp_receiver_ip": LaunchConfiguration("lidar_udp_receiver_ip"),
             }.items(),
         ),
         IncludeLaunchDescription(

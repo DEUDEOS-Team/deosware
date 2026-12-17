@@ -20,7 +20,8 @@ def generate_launch_description():
 
     return LaunchDescription([
         DeclareLaunchArgument("deos_root", default_value="/deos"),
-        DeclareLaunchArgument("lidar_hostname", default_value="192.168.0.1"),
+        DeclareLaunchArgument("lidar_hostname", default_value="10.10.10.211"),
+        DeclareLaunchArgument("lidar_udp_receiver_ip", default_value="10.10.10.20"),
         DeclareLaunchArgument("enable_camera_depth", default_value="false"),
 
         Node(
@@ -53,6 +54,7 @@ def generate_launch_description():
             launch_arguments={
                 "deos_root": LaunchConfiguration("deos_root"),
                 "hostname": LaunchConfiguration("lidar_hostname"),
+                "lidar_udp_receiver_ip": LaunchConfiguration("lidar_udp_receiver_ip"),
                 "frame_id": "laser",
                 "timestamp_mode": "1",
             }.items(),

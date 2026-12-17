@@ -1,0 +1,2 @@
+2026-12-17 15:03:51.858 | INFO | realsense_camera_node ready | 640x480@30Hz | depth=False | rgb=/deos/sensors/camera/color/image_raw
+2026-12-17 15:03:52.152 | ERROR | Camera capture error: Frame didn't arrive within 200

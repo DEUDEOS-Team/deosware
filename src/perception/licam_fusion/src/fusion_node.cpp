@@ -481,7 +481,6 @@ void FusionNode::fusionCallback(
             marker_pub_->publish(std::move(marker_array));
         }
         ++processed_frames_;
-        diag_updater_.update();
         return;
     }
 
@@ -678,7 +677,6 @@ void FusionNode::fusionCallback(
         std::chrono::steady_clock::now() - t_start).count();
     latency_us_.push(dt_us);
     ++processed_frames_;
-    diag_updater_.update();
 }
 
 }  // namespace licam_fusion

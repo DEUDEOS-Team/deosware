@@ -43,8 +43,9 @@ from deos_algorithms.perception_fusion import fuse, parking_detections_from_sign
 from deos_algorithms.ros_topic_layout import build_deos_topics
 from deos_algorithms.sensors.types import ImuSample, LidarObstacle, StereoBbox
 from deos_algorithms.slalom_logic import SlalomLogic
-from deos_algorithms.traffic_light_logic import LightColor, TrafficLightLogic, parse_light_color
-from deos_algorithms.traffic_sign_logic import SignClass, TrafficSignLogic, is_traffic_sign
+from deos_algorithms.traffic_light_logic import LightColor, TrafficLightLogic, classify_color as parse_light_color
+from deos_algorithms.traffic_sign_logic import IMMEDIATE_ACTION, INFRASTRUCTURE, PARKING_RELATED, TURN_RESTRICTION, SignClass, TrafficSignLogic
+is_traffic_sign = lambda n: bool(n) and n.strip().lower() in (IMMEDIATE_ACTION|TURN_RESTRICTION|PARKING_RELATED|INFRASTRUCTURE)
 from deos_logging.logger import DeosLogger
 
 

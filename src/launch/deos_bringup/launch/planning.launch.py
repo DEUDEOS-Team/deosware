@@ -12,8 +12,8 @@ def generate_launch_description():
     """
     return LaunchDescription([
         DeclareLaunchArgument("deos_root", default_value="/deos"),
-        DeclareLaunchArgument("mission_file", default_value=""),
-        DeclareLaunchArgument("centerlines_file", default_value=""),
+        DeclareLaunchArgument("mission_file", default_value="ros2_ws/missions/teknofest_gorev.geojson"),
+        DeclareLaunchArgument("centerlines_file", default_value="ros2_ws/missions/teknofest_centerlines.geojson"),
         DeclareLaunchArgument("require_go_signal", default_value="true"),
         DeclareLaunchArgument("tunnel_mandatory", default_value="true"),
         DeclareLaunchArgument("hardware_motion_enable_topic", default_value="/deos/hardware/motion_enable"),
