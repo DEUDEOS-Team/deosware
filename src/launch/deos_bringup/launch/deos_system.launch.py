@@ -57,6 +57,7 @@ def generate_launch_description():
         _T0["vehicle_state_speed"],
         _T0["vehicle_state_steering_angle"],
         _T0["vehicle_twist"],
+        _T0["vehicle_heartbeat"],
         _T0["control_cmd_vel"],
         _T0["actuators_lights_headlight"],
         _T0["actuators_lights_brake"],
@@ -80,6 +81,8 @@ def generate_launch_description():
         DeclareLaunchArgument("lidar_hostname", default_value="10.10.10.211"),
         DeclareLaunchArgument("lidar_udp_receiver_ip", default_value="10.10.10.20"),
         DeclareLaunchArgument("enable_licam_fusion", default_value="true"),
+        DeclareLaunchArgument("enable_voxel_downsample", default_value="true"),
+        DeclareLaunchArgument("voxel_filter_param_file", default_value=""),
         DeclareLaunchArgument("enable_pcl_localization", default_value="true"),
         DeclareLaunchArgument("split_hailo_processes", default_value="false"),
         DeclareLaunchArgument("publish_sensor_tfs", default_value="true"),
@@ -134,6 +137,8 @@ def generate_launch_description():
                 "lane_model_path": LaunchConfiguration("lane_model_path"),
                 "split_hailo_processes": LaunchConfiguration("split_hailo_processes"),
                 "enable_licam_fusion": LaunchConfiguration("enable_licam_fusion"),
+                "enable_voxel_downsample": LaunchConfiguration("enable_voxel_downsample"),
+                "voxel_filter_param_file": LaunchConfiguration("voxel_filter_param_file"),
             }.items(),
         ),
         IncludeLaunchDescription(
@@ -141,6 +146,7 @@ def generate_launch_description():
             launch_arguments={
                 "deos_root": LaunchConfiguration("deos_root"),
                 "enable_pcl_localization": LaunchConfiguration("enable_pcl_localization"),
+                "use_downsampled_cloud": LaunchConfiguration("enable_voxel_downsample"),
             }.items(),
         ),
         IncludeLaunchDescription(

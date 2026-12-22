@@ -1,0 +1,65 @@
+# ==============================================================================
+# DEOS LiDAR Preprocessor — Faster VoxelGrid Downsample Filter Parametreleri
+# (Autoware Universe `faster_voxel_grid_downsample_filter` konvansiyonu)
+# ==============================================================================
+# Koordinat Çerçevesi Notu (`sensor_kit_calibration.launch.py`):
+#   base_link -> laser TF: (x = +0.95 m, y = 0.00 m, z = +1.47 m)
+#   Bu nedenle gelen SICK Multiscan165 bulutunda (`laser` / `cloud` çerçevesi):
+#     - Asfalt zemin seviyesi (base_link z=0.0) ≈ z_laser = -1.47 m
+#     - Araç gövdesi (kaput/tavan) ≈ x_laser ∈ [-2.0, +0.45], y ∈ [-0.95, +0.95], z ∈ [-1.60, +0.25]
+#
+# Canlı Ayar (rebuild gerekmeden çalışma anında değiştirilebilir):
+#   ros2 param set /lidar_voxel_filter_node leaf_size_x 0.20
+#   ros2 param set /lidar_voxel_filter_node leaf_size_y 0.20
+#   ros2 param set /lidar_voxel_filter_node leaf_size_z 0.20
+# ==============================================================================
+
+/**:
+  ros__parameters:
+    # DEOS ortak topic kökü (`input_topic` / `output_topic` boş bırakılırsa otomatik çözülür:
+    #   input  = /deos/sensors/lidar/cloud_unstructured_fullframe
+    #   output = /deos/sensors/lidar/points_downsampled)
+    deos_root: "/deos"
+    input_topic: ""
+    output_topic: ""
+
+    # 1. Voxel Izgara Hücre Boyutları [metre] (Delta_x, Delta_y, Delta_z > 0)
+    #    Not: `pcl_localization_ros2` dahili NDT yaprak boyutu 0.30 m'dir.
+    #    0.15 m ön-seyreltme, NDT çözünürlüğünü bozmadan nokta sayısını ve DDS
+    #    bant genişliğini %75-85 azaltır.
+    leaf_size_x: 0.15
+    leaf_size_y: 0.15
+    leaf_size_z: 0.15
+
+    # 2. İlgi Alanı (ROI) Eksen-Hizalı Kutu Filtresi [metre, `laser` çerçevesi]
+    enable_roi_filter: true
+    min_x: -30.0
+    max_x: 50.0
+    min_y: -25.0
+    max_y: 25.0
+    min_z: -1.80     # Asfalt zemin (-1.47 m) + eğim/pitch payı korunur
+    max_z: 2.50      # Yerden ~4.0 m üstündeki gereksiz tavan/gökyüzü yansımaları atılır
+
+    # 3. Araç Gövdesi (Ego-Vehicle Exclusion) Filtresi [metre, `laser` çerçevesi]
+    #    Kutu içindeki kendi gövde yansımaları silinir (NDT'nin araca kilitlenmesini önler).
+    enable_ego_box_filter: true
+    ego_min_x: -2.00
+    ego_max_x: 0.45
+    ego_min_y: -0.95
+    ego_max_y: 0.95
+    ego_min_z: -1.60
+    ego_max_z: 0.25
+
+    # 4. Yatay Radyal Mesafe Filtresi [metre] (r_min^2 <= x^2 + y^2 <= r_max^2)
+    min_range: 0.50
+    max_range: 60.0
+
+    # 5. Gürültü Bastırma (Minimum Nokta / Voxel)
+    #    1: Tüm dolu voxeller korunur | 2+: Tekil yağmur/toz gürültüleri atılır
+    min_points_per_voxel: 1
+
+    # 6. Bellek ve Çalışma Zamanı Optimizasyonu (Raspberry Pi 5)
+    #    65536 slot * 32 byte = 2 MiB sabit önbellek-dostu düz hash tablosu (0 malloc/kare)
+    initial_hash_table_capacity: 65536
+    skip_when_no_subscribers: true    # Abone yoksa O(1) erken dönüş (0 CPU israfı)
+    log_stats_period_ms: 5000         # 5 saniyede bir özet telemetri (0 = kapalı)

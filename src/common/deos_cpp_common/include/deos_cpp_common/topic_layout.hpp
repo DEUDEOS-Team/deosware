@@ -100,6 +100,7 @@ struct TopicLayout {
     std::string vehicle_vcu_state;
     std::string vehicle_bms_voltage;
     std::string vehicle_bms_soc;
+    std::string vehicle_heartbeat;
 
     std::string safety_emergency_stop;
     std::string safety_lane_violation;
@@ -176,6 +177,7 @@ struct TopicLayout {
             {"vehicle_vcu_state", vehicle_vcu_state},
             {"vehicle_bms_voltage", vehicle_bms_voltage},
             {"vehicle_bms_soc", vehicle_bms_soc},
+            {"vehicle_heartbeat", vehicle_heartbeat},
             {"safety_emergency_stop", safety_emergency_stop},
             {"safety_lane_violation", safety_lane_violation},
             {"safety_lane_violation_count", safety_lane_violation_count},
@@ -264,6 +266,7 @@ struct TopicLayout {
         .vehicle_vcu_state = j({"vehicle", "state_machine", "state"}),
         .vehicle_bms_voltage = j({"vehicle", "bms", "voltage"}),
         .vehicle_bms_soc = j({"vehicle", "bms", "soc"}),
+        .vehicle_heartbeat = j({"vehicle", "heartbeat"}),
 
         .safety_emergency_stop = j({"safety", "emergency_stop"}),
         .safety_lane_violation = j({"safety", "lane", "violation"}),

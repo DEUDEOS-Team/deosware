@@ -53,10 +53,10 @@ def generate_launch_description():
             ),
             launch_arguments={
                 "deos_root": LaunchConfiguration("deos_root"),
-                "hostname": LaunchConfiguration("lidar_hostname"),
+                "lidar_hostname": LaunchConfiguration("lidar_hostname"),
                 "lidar_udp_receiver_ip": LaunchConfiguration("lidar_udp_receiver_ip"),
-                "frame_id": "laser",
-                "timestamp_mode": "1",
+                "lidar_frame_id": "laser",
+                "enable_voxel_downsample": "false",
             }.items(),
         ),
     ])

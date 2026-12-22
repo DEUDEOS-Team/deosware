@@ -5,9 +5,9 @@ from typing import Any
 import rclpy
 from geometry_msgs.msg import Twist
 from rclpy.node import Node
-from rclpy.qos import QoSProfile, ReliabilityPolicy
+from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import Image, Imu, PointCloud2
-from std_msgs.msg import Bool, Float32, Int32, String
+from std_msgs.msg import Bool, Empty, Float32, Int32, String
 from vision_msgs.msg import Detection2DArray, Detection3DArray
 
 from deos_algorithms.ros_topic_layout import build_deos_topics
@@ -36,6 +36,7 @@ class SystemMonitorNode(Node):
       - /deos/failsafe/out/emergency_stop (Bool -> consumed by vehicle_cmd_gate_node & deos_ros_bridge)
       - /deos/failsafe/out/speed_cap (Float32)
       - /deos/failsafe/out/diagnostics (String JSON)
+      - /deos/vehicle/heartbeat (Empty, 10 Hz, BEST_EFFORT/KEEP_LAST(1)/VOLATILE -> Main STM32 watchdog)
     """
 
     def __init__(self) -> None:
@@ -56,6 +57,8 @@ class SystemMonitorNode(Node):
         self.declare_parameter("vehicle_speed_topic", _T["vehicle_state_speed"])
         self.declare_parameter("vehicle_steer_topic", _T["vehicle_state_steering_angle"])
         self.declare_parameter("motion_enable_topic", _T["hardware_motion_enable"])
+        self.declare_parameter("vehicle_heartbeat_topic", _T["vehicle_heartbeat"])
+        self.declare_parameter("heartbeat_period_s", 0.1)  # 10 Hz (100 ms; STM32 timeout = 500 ms)
 
         self.declare_parameter("sensor_timeout_s", 0.5)
         self.declare_parameter("perception_timeout_s", 0.6)
@@ -195,10 +198,27 @@ class SystemMonitorNode(Node):
         self._pub_cap = self.create_publisher(Float32, t_out_cap, 10)
         self._pub_status = self.create_publisher(String, t_out_diag, 10)
 
+        # STM32 otonom canlılık watchdog heartbeat publisher (BEST_EFFORT, KEEP_LAST(1), VOLATILE)
+        heartbeat_topic = str(self.get_parameter("vehicle_heartbeat_topic").value)
+        heartbeat_qos = QoSProfile(
+            history=HistoryPolicy.KEEP_LAST,
+            depth=1,
+            reliability=ReliabilityPolicy.BEST_EFFORT,
+            durability=DurabilityPolicy.VOLATILE,
+        )
+        self._hb_msg = Empty()
+        self._pub_heartbeat = self.create_publisher(Empty, heartbeat_topic, heartbeat_qos)
+
+        # Her iki timer doğrudan ROS 2 ana executor döngüsünde çalışır (ayrı background thread YOK).
+        # Böylece düğüm kilitlenir veya çökerse heartbeat de kesilir ve STM32 500 ms içinde FAULT'a geçer.
         self.create_timer(0.05, self._tick)
+        hb_period_s = max(0.02, min(0.20, float(self.get_parameter("heartbeat_period_s").value)))
+        self.create_timer(hb_period_s, self._publish_heartbeat)
+
         self.logger.info(
             f"system_monitor_node ready — deos_root={str(self.get_parameter('deos_root').value)!r} "
-            f"monitoring licam_fusion ({self.get_parameter('detections_3d_topic').value}) + STM32 IMU/speed"
+            f"monitoring licam_fusion ({self.get_parameter('detections_3d_topic').value}) + STM32 IMU/speed | "
+            f"heartbeat={heartbeat_topic} ({1.0 / hb_period_s:.1f} Hz)"
         )
 
     def _on_cam(self, _msg: Image) -> None:
@@ -458,6 +478,10 @@ class SystemMonitorNode(Node):
                 )
             )
         )
+
+    def _publish_heartbeat(self) -> None:
+        """Main STM32 otonom canlılık watchdog'u için 10 Hz boş heartbeat yayınlar."""
+        self._pub_heartbeat.publish(self._hb_msg)
 
     @staticmethod
     def _speed_cap_from_command(cmd: FailSafeCommand) -> float:

@@ -82,6 +82,7 @@ def build_deos_topics(deos_root: str) -> dict[str, str]:
         "vehicle_vcu_state": j("vehicle", "state_machine", "state"),
         "vehicle_bms_voltage": j("vehicle", "bms", "voltage"),
         "vehicle_bms_soc": j("vehicle", "bms", "soc"),
+        "vehicle_heartbeat": j("vehicle", "heartbeat"),
 
         # --- Safety & Lane Metrics ---
         "safety_emergency_stop": j("safety", "emergency_stop"),

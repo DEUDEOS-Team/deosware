@@ -15,7 +15,15 @@ def _setup_localization(context):
     enable_pcl = LaunchConfiguration("enable_pcl_localization").perform(context).strip().lower() in (
         "1", "true", "yes", "on"
     )
+    use_downsampled = LaunchConfiguration("use_downsampled_cloud").perform(context).strip().lower() in (
+        "1", "true", "yes", "on"
+    )
     T = build_deos_topics(dr)
+    pcl_cloud_topic = (
+        T["sensors_lidar_points_downsampled"]
+        if use_downsampled
+        else T["sensors_lidar_cloud_unstructured_fullframe"]
+    )
 
     loc_share = get_package_share_directory("deos_localization_fusion")
     pcl_share = get_package_share_directory("pcl_localization_ros2")
@@ -57,7 +65,7 @@ def _setup_localization(context):
                 ),
                 launch_arguments={
                     "localization_param_dir": os.path.join(pcl_share, "param", "localization.yaml"),
-                    "cloud_topic": T["sensors_lidar_cloud_unstructured_fullframe"],
+                    "cloud_topic": pcl_cloud_topic,
                     "odom_topic": T["localization_odom_ekf"],
                     "imu_topic": T["sensors_imu"],
                     "icp_odom_topic": T["localization_odom_icp"],
@@ -79,5 +87,6 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument("deos_root", default_value="/deos"),
         DeclareLaunchArgument("enable_pcl_localization", default_value="true"),
+        DeclareLaunchArgument("use_downsampled_cloud", default_value="true"),
         OpaqueFunction(function=_setup_localization),
     ])

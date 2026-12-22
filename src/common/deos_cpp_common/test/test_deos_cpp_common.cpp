@@ -26,8 +26,9 @@ TEST(TopicLayoutTest, MatchesPythonDefaultRootAndCustomRoot) {
     EXPECT_EQ(d.localization_odom_icp, "/deos/localization/odom/icp");
     EXPECT_EQ(d.control_cmd_vel, "/deos/control/cmd_vel");
     EXPECT_EQ(d.vehicle_twist, "/deos/vehicle/twist");
+    EXPECT_EQ(d.vehicle_heartbeat, "/deos/vehicle/heartbeat");
     EXPECT_EQ(d.actuators_lights_headlight, "/deos/actuators/lights/headlight");
-    EXPECT_EQ(d.as_map().size(), 70u);
+    EXPECT_EQ(d.as_map().size(), 71u);
 
     // Trailing slash ve boşluk temizliği Python rstrip("/") ile aynı davranmalı
     const auto d_slash = deos::build_deos_topics(" /arac1/// ");

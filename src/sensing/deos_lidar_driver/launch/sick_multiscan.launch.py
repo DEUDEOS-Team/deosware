@@ -1,3 +1,6 @@
+import os
+
+from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch.substitutions import LaunchConfiguration
@@ -38,22 +41,24 @@ def _setup_lidar(context):
         )
     ]
 
+    # Not: Tam sistemde (`deos_system.launch.py`) downsampling `perception.launch.py` içindeki
+    # `deos_perception_container` içinde ComposableNode (intra-process zero-copy) olarak çalışır.
+    # Yalnızca `sick_multiscan.launch.py` tek başına `enable_voxel_downsample:=true` ile
+    # açıldığında C++20 `deos_lidar_preprocessor::voxel_filter_node` başlatılır.
     if enable_voxel:
+        voxel_cfg = os.path.join(
+            get_package_share_directory("deos_lidar_preprocessor"),
+            "config",
+            "faster_voxel_grid_filter.param.yaml",
+        )
         nodes.append(
             Node(
-                package="pcl_ros",
-                executable="filter_voxel_grid_node",
-                name="lidar_voxel_downsample_node",
-                parameters=[{
-                    "filter_field_name": "z",
-                    "filter_limit_min": -0.5,
-                    "filter_limit_max": 2.5,
-                    "filter_limit_negative": False,
-                    "leaf_size": 0.15,
-                }],
-                remappings=[
-                    ("input", topics["sensors_lidar_cloud_unstructured_fullframe"]),
-                    ("output", topics["sensors_lidar_points_downsampled"]),
+                package="deos_lidar_preprocessor",
+                executable="voxel_filter_node",
+                name="lidar_voxel_filter_node",
+                parameters=[
+                    voxel_cfg,
+                    {"deos_root": root},
                 ],
                 output="screen",
                 respawn=True,

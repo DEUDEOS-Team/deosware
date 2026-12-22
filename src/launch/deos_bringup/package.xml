@@ -15,6 +15,7 @@
   <exec_depend>deos_camera_driver</exec_depend>
   <exec_depend>deos_gnss_driver</exec_depend>
   <exec_depend>deos_lidar_driver</exec_depend>
+  <exec_depend>deos_lidar_preprocessor</exec_depend>
   <exec_depend>deos_object_detector_2d</exec_depend>
   <exec_depend>deos_road_segmentation</exec_depend>
   <exec_depend>licam_fusion</exec_depend>

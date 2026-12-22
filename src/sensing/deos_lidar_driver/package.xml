@@ -9,8 +9,9 @@
 
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
   <exec_depend>sick_scan_xd</exec_depend>
-  <exec_depend>pcl_ros</exec_depend>
+  <exec_depend>deos_lidar_preprocessor</exec_depend>
   <exec_depend>deos_algorithms</exec_depend>
 
   <export>
