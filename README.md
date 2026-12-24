@@ -1,4 +1,4 @@
-# DEOSware
+# deosware
 
 > **Deterministik, Gerçek Zamanlı ve Modüler Otonom Araç Yazılım Yığını**
 > *DEOS Autonomous Driving Team — ROS 2 Jazzy · C++20 · CycloneDDS / Iceoryx · Hailo-8 NPU · STM32 VCU*
@@ -11,7 +11,7 @@
 [![Platform](https://img.shields.io/badge/Target-Raspberry_Pi_5_ARM64-C51A4A?logo=raspberrypi&logoColor=white)](https://www.raspberrypi.com/)
 [![License](https://img.shields.io/badge/License-Apache_2.0-green.svg)](https://www.apache.org/licenses/LICENSE-2.0)
 
-**DEOSware**, sınırlı güç ve hesaplama bütçesine sahip gömülü platformlarda (Raspberry Pi 5 + Hailo-8 AI HAT+) **yüksek frekanslı, deterministik ve donanım-güvenli** otonom sürüş sağlamak üzere Autoware katmanlı mimarisi temel alınarak sıfırdan tasarlanmış uçtan uca bir yazılım yığınıdır.
+**deosware**, sınırlı güç ve hesaplama bütçesine sahip gömülü platformlarda (Raspberry Pi 5 + Hailo-8 AI HAT+) **yüksek frekanslı, deterministik ve donanım-güvenli** otonom sürüş sağlamak üzere Autoware katmanlı mimarisi temel alınarak sıfırdan tasarlanmış uçtan uca bir yazılım yığınıdır.
 
 Kritik gerçek zamanlı veri yolları (3B LiDAR ön-işleme, 3B LiDAR-Kamera füzyonu, NDT harita lokalizasyonu, DDS zero-copy altyapısı) **%100 C++20** ile sıfır-ayırmalı (*zero-allocation*) ve tek konteyner içi sıfır-kopyalı (*intra-process zero-copy*) olarak geliştirilmiştir. Araç donanımı ve aktüatörlerle haberleşme, **Eclipse CycloneDDS** üzerinden [deos-ros2-bridge](../deos-ros2-bridge) C++ UDP ikili protokol köprüsü aracılığıyla Main STM32 VCU'ya bağlanır.
 
@@ -23,17 +23,18 @@ Kritik gerçek zamanlı veri yolları (3B LiDAR ön-işleme, 3B LiDAR-Kamera fü
 2. [Donanım, Sensör ve Ağ Topolojisi](#2-donanım-sensör-ve-ağ-topolojisi)
 3. [Katmanlı Paket Yapısı (18 Paket)](#3-katmanlı-paket-yapısı-18-paket)
 4. [Gerçek Zamanlı Performans ve Zero-Copy Tasarımı](#4-gerçek-zamanlı-performans-ve-zero-copy-tasarımı)
-5. [Fonksiyonel Güvenlik ve Watchdog Mimarisi](#5-fonksiyonel-güvenlik-ve-watchdog-mimarisi)
-6. [Koordinat Çerçeveleri (TF2) ve Sensör Kalibrasyonu](#6-koordinat-çerçeveleri-tf2-ve-sensör-kalibrasyonu)
-7. [Kurulum, Derleme ve Çalıştırma](#7-kurulum-derleme-ve-çalıştırma)
-8. [Test, Doğrulama ve Canlı Parametre Ayarı](#8-test-doğrulama-ve-canlı-parametre-ayarı)
-9. [Operasyon ve İzleme Araçları](#9-operasyon-ve-izleme-araçları)
+5. [Karar ve Planlama Mekanizması](#5-karar-ve-planlama-mekanizması)
+6. [Fonksiyonel Güvenlik ve Watchdog Mimarisi](#6-fonksiyonel-güvenlik-ve-watchdog-mimarisi)
+7. [Koordinat Çerçeveleri (TF2) ve Sensör Kalibrasyonu](#7-koordinat-çerçeveleri-tf2-ve-sensör-kalibrasyonu)
+8. [Kurulum, Derleme ve Çalıştırma](#8-kurulum-derleme-ve-çalıştırma)
+9. [Test, Doğrulama ve Canlı Parametre Ayarı](#9-test-doğrulama-ve-canlı-parametre-ayarı)
+10. [Operasyon ve İzleme Araçları](#10-operasyon-ve-izleme-araçları)
 
 ---
 
 ## 1. Sistem Mimarisi ve Veri Akışı
 
-DEOSware, Autoware'in **Sensing $\rightarrow$ Perception $\rightarrow$ Localization $\rightarrow$ Planning $\rightarrow$ Control $\rightarrow$ Vehicle Interface** ayrımını izler ve tüm düğümler tek bir merkezi topic sözleşmesi (`/deos/...`, **71 topic**, Python $\leftrightarrow$ C++20 1:1 doğrulamalı) üzerinden haberleşir.
+deosware, Autoware'in **Sensing $\rightarrow$ Perception $\rightarrow$ Localization $\rightarrow$ Planning $\rightarrow$ Control $\rightarrow$ Vehicle Interface** ayrımını izler ve tüm düğümler tek bir merkezi topic sözleşmesi (`/deos/...`, **71 topic**, Python $\leftrightarrow$ C++20 1:1 doğrulamalı) üzerinden haberleşir.
 
 ```mermaid
 flowchart LR
@@ -41,13 +42,13 @@ flowchart LR
         CAM["RealSense D415<br/>RGB 640x480"]
         LIDAR["SICK Multiscan165<br/>3D LiDAR (UDP/PTP)"]
         GNSS["Quectel L86<br/>NMEA GNSS"]
-        IMU["STM32 6-DOF IMU<br/>(50 Hz via Bridge)"]
+        IMU["STM32 9-DOF IMU<br/>(50 Hz via Bridge)"]
     end
 
     subgraph PERC["2. Perception & LiDAR Preprocessing"]
         HAILO["Hailo-8 Shared VDevice (ROUND_ROBIN)<br/>YOLOv8 2D + Road Segmentation"]
         subgraph CONT["deos_perception_container (C++20 Intra-Process Zero-Copy)"]
-            VOXEL["deos_lidar_preprocessor<br/>FasterVoxelGrid O(N)"]
+            VOXEL["deos_lidar_preprocessor<br/>FasterVoxelGrid"]
             FUSION["licam_fusion<br/>3D Frustum/Histogram Fusion"]
         end
     end
@@ -109,7 +110,7 @@ flowchart LR
 | **3B LiDAR** | SICK Multiscan165 | Ethernet `eth0`: LiDAR `10.10.10.211` $\rightarrow$ Pi `10.10.10.20:2115` | 16 katman 360°, host/PTP saat senkronizasyonu |
 | **RGB Kamera** | Intel RealSense D415 | USB 3.1 (`/dev/bus/usb`) | `librealsense v2.56.3` (`RSUSB`), 640×480 `bgr8` |
 | **GNSS** | Quectel L86 | UART/USB (`/dev/ttyUSB0`) | NMEA GGA/RMC, HDOP tabanlı dinamik kovaryans |
-| **IMU & Araç Telemetrisi** | Main STM32 VCU | Ethernet `eth0`: Pi `192.168.1.20` $\leftrightarrow$ STM32 `192.168.1.10:5001` | 50 Hz 6-DOF IMU, hız, direksiyon açısı, BMS, VCU durumu |
+| **IMU & Araç Telemetrisi** | Main STM32 VCU | Ethernet `eth0`: Pi `192.168.1.20` $\leftrightarrow$ STM32 `192.168.1.10:5001` | 50 Hz 9-DOF IMU, hız, direksiyon açısı, BMS, VCU durumu |
 
 > **Çift Alt-Ağ (Dual-Subnet) Ethernet:** Tek `eth0` arayüzü üzerinde hem SICK LiDAR alt ağı (`10.10.10.20/24`) hem de Main STM32 VCU alt ağı (`192.168.1.20/24`) birlikte tanımlanır.
 
@@ -159,24 +160,29 @@ deosware/
 
 ## 4. Gerçek Zamanlı Performans ve Zero-Copy Tasarımı
 
-### 4.1. C++20 `deos_lidar_preprocessor` (Autoware `FasterVoxelGridDownsampleFilter`)
-Klasik `pcl::VoxelGrid` ($O(N \log N)$ sıralama + çift `PointCloud2 <-> PCL` kopyası) yerine tamamen ROS bağımsız çekirdek (`FasterVoxelGridCore`) + ROS 2 `ComposableNode` (`deos::lidar::VoxelFilterNode`) olarak geliştirilmiştir:
-- **Tek Geçişli $O(N)$ Algoritma:** `std::memcpy` ile ham `PointCloud2` okuma, `std::isfinite` + karesel menzil ($r^2$) + `laser` çerçevesi ROI (`min_z = -1.80 m`) + araç gövdesi (ego-box) çıkarma ve `std::floor(c * inv_leaf)` nicemleme.
-- **$O(1)$ Kare Sıfırlama (Generation Counter):** 65.536 slotluk 32-byte hizalı (`alignas(32)`) düz open-addressing hash tablosu (`~2 MiB`) kare aralarında `memset` edilmez; yalnızca `++frame_gen_` artırılır. Kararlı durumda **0 `malloc` / 0 `free`** çalışır.
-- **63-Bit Bire-Bir Anahtar & Fibonacci Hash:** 21+21+21 bit eksen paketleme ($\pm 157\text{ km}$ menzil) + altın oran çarpımsal hash + $\alpha \le 0.50$ otomatik rehash garantisi.
-- **Seçici Akış Mimarisi:** `licam_fusion` uzak koni ve tabelaları kaybetmemek için ham `cloud_unstructured_fullframe` bulutunu kullanır; `pcl_localization_ros2` ise `%75–85` küçültülmüş 16-byte `PointXYZI` (`points_downsampled`) bulutunu tüketir.
-
-### 4.2. CycloneDDS, QoS ve Zero-Copy Politikası
-- **Intra-Process Zero-Copy (`deos_perception_container`):** `licam_fusion_node` ve `lidar_voxel_filter_node` aynı `component_container_mt` içinde `use_intra_process_comms: True` ve `deos::publish_zero_copy` (`std::unique_ptr` devri) ile çalışır.
-- **Yüksek Frekanslı Sensör QoS:** LiDAR ve kamera akışlarında `BEST_EFFORT | KEEP_LAST(1) | VOLATILE` kullanılarak NACK/retransmit fırtınası ve bayat kare birikmesi önlenir.
-- **Kontrol ve Güvenlik QoS:** `/deos/control/cmd_vel`, `/deos/failsafe/out/emergency_stop`, `/deos/hardware/*_enable` topic'lerinde `RELIABLE | VOLATILE` kullanılır.
-- **Paylaşımlı Hailo-8 VDevice:** `hailo_perception_pipeline_node` (varsayılan `split_hailo_processes:=false`), YOLOv8 ve şerit segmentasyon modellerini tek `/dev/hailo0` üzerinde donanımsal `ROUND_ROBIN` zamanlayıcıyla ve `UINT8` giriş akışıyla çalıştırır.
+- **C++20 LiDAR Ön-İşleme (`deos_lidar_preprocessor`):** Autoware'in `FasterVoxelGridDownsampleFilter` yaklaşımıyla geliştirilmiş C++20 bileşeni, ham LiDAR taramalarını ilgi alanı (ROI) ve araç gövdesi (ego-box) filtrelerinden geçirip seyreltir. Küçük ve uzak nesneleri (koni, tabela) kaybetmemek için `licam_fusion` ham nokta bulutuyla beslenmeye devam ederken, `pcl_localization_ros2` seyreltilmiş bulutu tüketerek hem ağ trafiğini hem de CPU yükünü ciddi ölçüde düşürür.
+- **Tek Konteyner İçi Zero-Copy (`deos_perception_container`):** `licam_fusion_node` ve `lidar_voxel_filter_node` aynı çok iş parçacıklı bileşen konteynerinde (`component_container_mt`) çalışarak kopyasız bellek paylaşımı sağlar.
+- **CycloneDDS ve QoS Politikası:** Yüksek frekanslı sensör akışlarında (LiDAR, kamera) düşük gecikme için `BEST_EFFORT`, kritik kontrol ve güvenlik komutlarında ise teslim garantisi için `RELIABLE` QoS profilleri kullanılır.
+- **Paylaşımlı Hailo-8 NPU Kullanımı:** Nesne/tabela tespiti ve şerit segmentasyonu modelleri, varsayılan olarak tek bir paylaşımlı `VDevice` üzerinde donanımsal `ROUND_ROBIN` zamanlayıcıyla eşzamanlı çalıştırılır.
 
 ---
 
-## 5. Fonksiyonel Güvenlik ve Watchdog Mimarisi
+## 5. Karar ve Planlama Mekanizması
 
-DEOSware, araç güvenliğini **üç bağımsız katmanda** garanti altına alır:
+deosware, sürüş kararlarını üç katmanlı ve deterministik bir akışla üretir:
+
+1. **Görev ve Rota Planlama (`deos_mission_planner`):** Yarışma görev noktalarını takip eder, algılanan dönüş yasakları ve trafik işaretlerine göre güzergâhı dinamik olarak günceller; tünel ve park bölgelerine giriş/çıkış durumlarını yönetir.
+2. **Davranış Planlama ve Öncelik Hakemi (`deos_behavior_planner`):** 3B füzyon engelleri, 2B levha/trafik ışıkları, şerit sınırları ve gerçek araç hızını birlikte değerlendirir. Birden fazla durum aynı anda oluştuğunda yerleşik öncelik hakemi (`DecisionArbiter`) en güvenli aksiyonu seçer:
+   - *Güvenlik ve donanım izinleri* her zaman en yüksek önceliğe sahiptir.
+   - *Engel kaçınma, trafik ışıkları ve dur/yaya/girilmez levhaları* duruma göre yavaşlama, tam duruş veya şerit içi kaçınma manevrası üretir.
+   - *Slalom ve park* görevlerinde özel yönlendirme devralınır; tünelde far, manevralarda sağ/sol sinyal ve acil duruş/park sonunda dörtlü flaşör otomatik kontrol edilir.
+3. **Yörünge Takibi ve Komut Kapısı (`deos_trajectory_follower` $\rightarrow$ `deos_vehicle_cmd_gate`):** Normal sürüşte şerit merkezi takip edilir; davranış planlayıcıdan gelen acil duruş, hız tavanı veya kaçınma yönlendirmesi ile sistem denetçisinin fail-safe sınırları tek noktada birleştirilerek araca gönderilecek nihai sürüş komutu üretilir.
+
+---
+
+## 6. Fonksiyonel Güvenlik ve Watchdog Mimarisi
+
+deosware, araç güvenliğini **üç bağımsız katmanda** garanti altına alır:
 
 1. **Donanımsal Otonom Canlılık Watchdog'u (`/deos/vehicle/heartbeat`):**
    - `system_monitor_node`, ayrı bir arka plan thread'i yerine doğrudan ROS 2 ana executor timer'ından (`10 Hz` / `100 ms`) `std_msgs/msg/Empty` (`BEST_EFFORT | KEEP_LAST(1) | VOLATILE`) yayınlar.
@@ -189,7 +195,7 @@ DEOSware, araç güvenliğini **üç bağımsız katmanda** garanti altına alı
 
 ---
 
-## 6. Koordinat Çerçeveleri (TF2) ve Sensör Kalibrasyonu
+## 7. Koordinat Çerçeveleri (TF2) ve Sensör Kalibrasyonu
 
 Tüm statik dönüşümler ROS REP-103 (`+X` ileri, `+Y` sol, `+Z` yukarı) standardında [sensor_kit_calibration.launch.py](src/launch/deos_bringup/launch/sensor_kit_calibration.launch.py) tarafından yayınlanır:
 
@@ -199,14 +205,14 @@ Tüm statik dönüşümler ROS REP-103 (`+X` ileri, `+Y` sol, `+Z` yukarı) stan
 | `laser` $\rightarrow$ `cloud` | `(0.00, 0.00, 0.00)` | `(0, 0, 0)` | `sick_scan_xd` nokta bulutu çerçeve takma adı |
 | `base_link` $\rightarrow$ `camera_link` | `(0.95, 0.02, 1.37)` | `(0, 0, 0)` | RealSense D415 (LiDAR'ın 10 cm altında) |
 | `camera_link` $\rightarrow$ `camera_color_frame` | `(0.00, 0.00, 0.00)` | `(-0.5, 0.5, -0.5, 0.5)` | ROS $\rightarrow$ Optik kamera çerçevesi (`+Z` ileri, `+Y` aşağı) |
-| `base_link` $\rightarrow$ `imu_link` | `(0.00, 0.00, 0.35)` | `(0, 0, 0)` | STM32 6-DOF IMU konumu |
+| `base_link` $\rightarrow$ `imu_link` | `(0.00, 0.00, 0.35)` | `(0, 0, 0)` | STM32 9-DOF IMU konumu |
 | `base_link` $\rightarrow$ `gps_link` | `(-0.20, 0.00, 1.45)` | `(0, 0, 0)` | Quectel L86 GNSS anten konumu |
 
 ---
 
-## 7. Kurulum, Derleme ve Çalıştırma
+## 8. Kurulum, Derleme ve Çalıştırma
 
-### 7.1. Raspberry Pi 5 Host Ön Hazırlığı (İlk Kurulum)
+### 8.1. Raspberry Pi 5 Host Ön Hazırlığı (İlk Kurulum)
 ```bash
 # 1. Çekirdek UDP tamponlarını (32 MB) ve çift alt-ağ Ethernet IP'lerini yapılandır
 sudo bash ops/scripts/configure_host_sysctl.sh
@@ -217,7 +223,7 @@ cd ~/DEOS/deos-ros2-bridge
 docker compose --env-file /dev/null -f deploy/compose.yaml up -d --build
 ```
 
-### 7.2. DEOSware Geliştirme ve Derleme İş Akışı
+### 8.2. deosware Geliştirme ve Derleme İş Akışı
 `docker-compose.yml` dosyasında `./src:/ros2_ws/src` ve `./config:/ros2_ws/config` **bind-mount** olarak bağlıdır. Hazır container imajını (`deos_autonomy`) kod değişikliklerinde yeniden `docker compose build` etmeye gerek yoktur:
 
 ```bash
@@ -232,7 +238,7 @@ colcon build --packages-select deos_lidar_preprocessor deos_bringup
 source install/setup.bash
 ```
 
-### 7.3. Sistemi Başlatma (Konteyner İçi)
+### 8.3. Sistemi Başlatma (Konteyner İçi)
 ```bash
 # Tam otonom yığını başlat (varsayılan: LiDAR 10.10.10.211, VoxelGrid ON, LiCam Fusion ON, Rosbag OFF)
 ros2 launch deos_bringup deos_system.launch.py \
@@ -261,7 +267,7 @@ ros2 launch deos_bringup control.launch.py
 
 ---
 
-## 8. Test, Doğrulama ve Canlı Parametre Ayarı
+## 9. Test, Doğrulama ve Canlı Parametre Ayarı
 
 ### Birim Testleri ve Topic Sözleşmesi Doğrulaması
 ```bash
@@ -294,7 +300,7 @@ hailortcli benchmark /ros2_ws/models/yolov8s.hef -t 15
 
 ---
 
-## 9. Operasyon ve İzleme Araçları
+## 10. Operasyon ve İzleme Araçları
 
 | Betik (`ops/scripts/`) | Görevi |
 | :--- | :--- |
@@ -314,3 +320,10 @@ hailortcli benchmark /ros2_ws/models/yolov8s.hef -t 15
 - [docs/CPP_CYCLONEDDS_ICEORYX_REHBERI.md](docs/CPP_CYCLONEDDS_ICEORYX_REHBERI.md) — CycloneDDS + Iceoryx zero-copy ve C++20 performans rehberi
 - [docs/LOCALIZATION_AND_PLANNING.md](docs/LOCALIZATION_AND_PLANNING.md) — EKF, NavSat, 3B NDT ve Dijkstra görev planlama mimarisi
 - [docs/IYVS_karar_kontrol_guvenlik_bakim.md](docs/IYVS_karar_kontrol_guvenlik_bakim.md) — Karar, kontrol, fail-safe FSM ve bakım kılavuzu
+
+---
+
+## Maintainer ve Lisans
+
+- **Maintainer:** DEOS Team
+- **Lisans:** Bu proje [Apache License 2.0](LICENSE) ile lisanslanmıştır.
