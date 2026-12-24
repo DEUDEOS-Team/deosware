@@ -41,7 +41,7 @@ namespace {
 /// 16-byte `PointXYZI` çıktısı için sabit ROS 2 `PointField` şablonunu bir kez üretir (O(1)).
 [[nodiscard]] const std::array<sensor_msgs::msg::PointField, 4> & xyziPointFields() noexcept {
     static const std::array<sensor_msgs::msg::PointField, 4> kFields = [] {
-        std::array<sensor_msgs::msg::PointField, 4> f{};
+        std::array<sensor_msgs::msg::PointField, 4> f;
         constexpr std::array<const char *, 4> kNames{"x", "y", "z", "intensity"};
         for (std::size_t i = 0; i < 4u; ++i) {
             f[i].name = kNames[i];
